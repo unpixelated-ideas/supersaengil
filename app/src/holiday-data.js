@@ -1,3 +1,7 @@
+import { jejuHolidays } from "./holiday-data-jje.js";
+
+import { irishHolidays } from './holiday-data-ga.js';
+
 // Cultural content is deliberately independent of calendar calculations.
 const lunar = (id, en, ko, month, day, enDescription, koDescription, publicHoliday = false) => ({
   id, en, ko, rule: 'lunar', month, day, publicHoliday,
@@ -25,9 +29,22 @@ export const holidays = [
   seasonal('malbok', 'Malbok / Final Bok Day', '말복 (末伏)', { en: 'First Gyeong day (경일, 庚日; every 10 days) on or after the start of autumn (입추, 立秋).', ko: '입추(立秋)부터 첫 번째 경일(庚日)입니다. 입추가 경일이면 그날이며, 중복과의 간격은 10일 또는 20일입니다.' }, { en: 'The final Bok day, marking the traditional conclusion of the hottest summer period.', ko: '삼복의 마지막 날로, 전통적으로 한여름 더위의 끝자락을 알리는 날입니다.' }),
   seasonal('dongji', 'Dongji / Winter Solstice', '동지 (冬至)', { en: 'Astronomical winter solstice: the Sun’s apparent ecliptic longitude reaches 270°. Date in Korea Standard Time.', ko: '태양의 겉보기 황경이 270°에 이르는 순간을 한국 표준시로 환산한 날짜입니다.' }, { en: 'Marks the shortest day of the year, traditionally observed by eating red bean porridge (patjuk) to ward off misfortune.', ko: '일 년 중 낮이 가장 짧은 날로, 팥죽을 쑤어 먹으며 액운을 물리치던 풍습이 전해집니다.' }),
   seasonal('nabil', 'Nabil / Year-End Sacrificial Day', '납일 (臘日)', { en: 'Third Mi day (미일, 未日; every 12 days) after the previous winter solstice, following the Joseon-era convention.', ko: '조선 시대의 기준에 따라 지난해 동지가 지난 뒤 세 번째 미일(未日)입니다. 미일은 12일마다 돌아옵니다.' }, { en: 'A historical year-end observance with sacrificial ceremonies and offerings to ancestors and deities.', ko: '한 해의 끝 무렵 조상과 여러 신에게 제물을 올리던 역사적인 세시풍속입니다.' })
-];
+].map((holiday) => {
+  const [ga, description, calculation] = irishHolidays[holiday.id];
+  const [jje, jejuDescription, jejuCalculation] = jejuHolidays[holiday.id];
+  return {
+    ...holiday,
+    jje,
+    ga,
+    description: { ...holiday.description, ga: description, jje: jejuDescription },
+    ...(holiday.calculation ? { calculation: { ...holiday.calculation, ga: calculation, jje: jejuCalculation } } : {})
+  };
+});
+
 export function calculationText(holiday, lang) {
   if (holiday.calculation) return holiday.calculation[lang];
+  if (lang === 'jje') return `음력 ${holiday.month}월 ${holiday.day}일 (평ᄃᆞᆯ)`;
+  if (lang === 'ga') return `Lá ${holiday.day} de mhí ghealaí ${holiday.month} (gnáthmhí).`;
   const ordinal = (n) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
   return lang === 'ko' ? `음력 ${holiday.month}월 ${holiday.day}일 (평달)` : `${ordinal(holiday.day)} day of the ${ordinal(holiday.month)} lunar month (regular month).`;
 }

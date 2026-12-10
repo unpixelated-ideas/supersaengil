@@ -1,6 +1,6 @@
 # 슈퍼생일 · Super Saengil
 
-A responsive Korean/English web app that finds every year through 2127 when a recurring Korean lunar birthday falls on the same Gregorian month and day as the person's solar birthday.
+A responsive Korean, English and Jeju web app that finds every year through 2128 when a recurring Korean lunar birthday falls on the same Gregorian month and day as the person's solar birthday.
 
 ## Install
 
@@ -44,7 +44,7 @@ Open the deployed HTTPS homepage in Microsoft Edge and use the address-bar
 installation icon, or Settings and more > More tools > Apps > Install this site
 as an app. Install from the hosted site rather than the local file launcher.
 
-`public/manifest.webmanifest` defines one standalone app covering both languages
+`public/manifest.webmanifest` defines one standalone app covering the public languages
 and all pages. Its stable identity is `/supersaengil/`. Unlike other relative
 manifest URLs, `id` resolves against the origin, so `./` would identify the
 shared GitHub Pages domain root and collide with other projects using that ID.
@@ -67,12 +67,14 @@ clearing site data, then install each project again from its own homepage.
 
 ## Calendar source and range
 
+The public birthday calculator accepts solar dates from October 15, 1582 through December 31, 2128, inclusive. The same limits apply to the converted solar date for lunar inputs and to recurring dates in calendar downloads.
+
 The app uses `korean-lunar-calendar` for dates within its supported KARI/KASI-standard data range:
 
 - Solar: 1000-02-13 through 2050-12-31
 - Lunar: 1000-01-01 through 2050-11-18
 
-For 2051-2127, the app uses an embedded astronomical Korean lunisolar implementation based on the standard Korean-calendar rules: months begin at the astronomical new moon in Korea Standard Time, month 11 contains the winter solstice, and leap months are months without a principal solar term in years with 13 lunar months. This fallback is included because common KASI table packages do not currently cover the requested range through 2127.
+For 2051-2128, the app uses an embedded astronomical Korean lunisolar implementation based on the standard Korean-calendar rules: months begin at the astronomical new moon in Korea Standard Time, month 11 contains the winter solstice, and leap months are months without a principal solar term in years with 13 lunar months. This fallback is included because common KASI table packages do not currently cover the requested range through 2128.
 
 ## Leap-month behavior
 
@@ -84,19 +86,19 @@ KASI/KARI-backed table conversion is used through 2050. Dates after that are ast
 
 ### Language routes and link previews
 
-The URL selects the language: `/` is Korean and `/en/` is English. Both
-support `privacy/`, `terms/`, `updates/`, and `history/`, under the same
-hosting base (production uses `/supersaengil/`). Language switching preserves
-the current page, query string, and hash. On initial entry to the bare home URL,
-a saved language preference wins, followed by the first supported browser language
-(Korean fallback). English entry updates the URL to `/en/` before rendering.
-Explicit English links and informational page URLs keep their specified language.
+The URL selects the language: `/` is Korean, `/en/` is English, and `/jje/`
+is Jeju. The Irish preview uses `/ga/`. Each prefix supports `privacy/`,
+`terms/`, `updates/`, `history/`, and `holidays/` under the same hosting
+base. Production uses `/supersaengil/`. Language switching preserves the
+page, query string, and hash. Choose Gaeilge in the language picker to open
+the Irish preview. On initial entry to the bare home URL, a saved language
+preference wins, then the first supported browser language other than Irish,
+with Korean as the fallback.
 
-`src/routes.js` defines the route matrix and shared path helpers.
-`src/metadata.js` uses existing translations for metadata and owns the production
-URL. `scripts/inline-build.mjs` generates all ten static HTML entries from one
-Vite build, including localized canonical, hreflang, Open Graph, and Twitter
-metadata. Runtime navigation uses the same metadata configuration.
+`src/locales.js` defines locale capabilities and formatting fallbacks.
+`src/routes.js` and `src/metadata.js` share the route and metadata rules with
+`scripts/inline-build.mjs`, which emits all 24 static HTML entries.
+See the [Jeju locale review](docs/jeju.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 The shared preview artwork is deployed from `public/link-preview.png`.
 
 ### Motion

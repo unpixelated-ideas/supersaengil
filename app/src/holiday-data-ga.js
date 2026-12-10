@@ -1,0 +1,22 @@
+export const irishHolidays = {
+  seollal: ['Athbhliain Ghealaí', 'Ceann de mhórfhéilte na Cóiré. Tagann teaghlaigh le chéile, déanann siad deasghnátha in ómós do na sinsir agus itheann siad bia traidisiúnta.'],
+  daeboreum: ['Féile na Chéad Lánghealaí', 'Ceiliúrtar an chéad lánghealach den bhliain le deasghnátha ar son na sláinte, an rathúnais agus fómhar maith.'],
+  yeongdeung: ['Lá Yeongdeung', 'Comórtar teacht dhia traidisiúnta na gaoithe ar an lá seo, a bhfuil tábhacht ar leith leis i bpobail chósta agus feirmeoireachta.'],
+  jungwajeol: ['Jungwajeol / Lá na nOibrithe Feirme', 'Baineann na nósanna seo le tús shéasúr na feirmeoireachta agus le haitheantas a thabhairt d’obair na n-oibrithe feirme.'],
+  samjinnal: ['Samjinnal', 'Féile earraigh a bhaineann le filleadh na bhfáinleog, le féachaint ar bhláthanna agus le himeachtaí amuigh faoin aer.'],
+  buddha: ['Breithlá an Bhúda', 'Ceiliúrtar breith an Bhúda le féilte laindéar agus le searmanais Bhúdacha.'],
+  dano: ['Féile Dano', 'Féile thraidisiúnta ina mbíonn coilm, luascáin agus nósanna séasúracha ar mhaithe leis an tsláinte.'],
+  yudu: ['Féile Yudu', 'Nós samhraidh ab ea é níochán in uisce reatha agus bia séasúrach a ithe ar son an íonghlanta agus na sláinte.'],
+  chilseok: ['Féile Chilseok', 'Baineann an fhéile le teacht le chéile bliantúil Gyeonu agus Jiknyeo, beirt leannán finscéalacha atá scartha ag Bealach na Bó Finne.'],
+  baekjung: ['Féile Baekjung', 'Ócáid feirmeoireachta agus Bhúdach ina dtugtar ómós do na sinsir agus ina gceiliúrtar séasúr na feirmeoireachta.'],
+  chuseok: ['Chuseok / Féile an Fhómhair', 'Mórfhéile an fhómhair. Tagann teaghlaigh le chéile, tugann siad ómós do na sinsir agus roinneann siad bianna mar na cácaí ríse songpyeon.'],
+  jungyang: ['Féile an Naoú Lá Dúbailte', 'Féile fhómhair a mbíodh criosantamaim, turais agus bia séasúrach mar chuid di.'],
+  sangdal: ['Deasghnáth Teaghlaigh Sangdal', 'Searmanais teaghlaigh chun buíochas a ghabháil as an bhfómhar agus cosaint agus ádh a lorg.', 'Le linn an deichiú mí ghealaí, ar lá a roghnaíonn an teaghlach.'],
+  eve: ['Oíche Chinn Bliana Gealaí', 'An lá deiridh den bhliain ghealaí. De réir an nóis, ullmhaítear do Seollal agus fágtar slán leis an tseanbhliain.', 'An lá roimh an Athbhliain Ghealaí, is é sin an 29ú nó an 30ú lá den dóú mí ghealaí déag.'],
+  hansik: ['Hansik / Féile an Bhia Fhuair', 'Ceann de cheithre mhórfhéile thraidisiúnta na Cóiré tráth. Bhain sé le deasghnátha in ómós do na sinsir agus le cúram a thabhairt dá n-uaigheanna.', '105 lá tar éis ghrianstad an gheimhridh roimhe sin. Áirítear an lá dár gcionn mar lá 1.'],
+  chobok: ['Chobok / An Chéad Lá Bok', 'Tús na tréimhse a mheastar a bheith ar an gcuid is teo den samhradh. Is nós é bia cothaitheach ar nós anraith sicín samgyetang a ithe.', 'An tríú lá Gyeong (경일, 庚日, gach 10 lá) ó ghrianstad an tsamhraidh (하지, 夏至) amach. Áirítear an grianstad más lá Gyeong é.'],
+  jungbok: ['Jungbok / Lá Láir Bok', 'An dara lá de na trí lá Bok, a bhaineann le teas an tsamhraidh agus le bia cothaitheach.', 'An ceathrú lá Gyeong (경일, 庚日, gach 10 lá) ó ghrianstad an tsamhraidh amach. Áirítear an grianstad más lá Gyeong é.'],
+  malbok: ['Malbok / An Lá Deiridh Bok', 'An lá deiridh Bok, a léiríonn deireadh na tréimhse is teo den samhradh de réir an tseanchleachtais.', 'An chéad lá Gyeong (경일, 庚日, gach 10 lá) ar thús an fhómhair (입추, 立秋) nó ina dhiaidh.'],
+  dongji: ['Dongji / Grianstad an Gheimhridh', 'An lá is giorra den bhliain. De réir an nóis, itear leite pónairí dearga (patjuk) chun an mí-ádh a choinneáil uait.', 'Grianstad réalteolaíoch an gheimhridh, nuair a shroicheann domhanfhad éiclipteach dealraitheach na Gréine 270°. An dáta de réir Am Caighdeánach na Cóiré.'],
+  nabil: ['Nabil / Lá Íobartha ag Deireadh na Bliana', 'Ócáid stairiúil ag deireadh na bliana a raibh searmanais íobartha agus ofrálacha do na sinsir agus do na déithe mar chuid di.', 'An tríú lá Mi (미일, 未日, gach 12 lá) tar éis ghrianstad an gheimhridh roimhe sin, de réir nós ré Joseon.']
+};

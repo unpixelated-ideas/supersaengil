@@ -1,4 +1,9 @@
+import { jeju, jejuUpdateEntries } from "./translations-jje.js";
+import { irish, irishUpdateEntries } from "./translations-ga.js";
+
 export const translations = {
+  ga: irish,
+  jje: jeju,
   ko: {
     holidaysTitle: "음력 명절",
     holidaysDescription: "한국의 명절과 세시풍속 20가지의 양력·음력 날짜와 계산 방법을 살펴보세요.",
@@ -27,7 +32,7 @@ export const translations = {
     leapMonthHelp: "대부분의 음력 생일은 평달입니다. 가족 기록에 윤달이라고 적혀 있을 때만 윤달을 선택하세요.",
     check: "확인하기",
     matchingYears: "일치하는 해",
-    showThrough: "2127년까지 보기",
+    showThrough: "2128년까지 보기",
     matchingDescription: "입력하신 생일의 음력 생일이 양력 생일과 같은 날짜가 되는 해입니다.",
     noMatchesTitle: "일치하는 해가 없습니다",
     noMatchesBody: "선택한 범위 안에서 음력 생일과 양력 생일이 같은 월일이 되는 해를 찾지 못했습니다.",
@@ -37,7 +42,7 @@ export const translations = {
     regularSuffix: "평달",
     leapSuffix: "윤달",
     allYears: "전체 연도",
-    addThrough: "2127년까지 추가",
+    addThrough: "2128년까지 추가",
     year: "연도",
     solarBirthday: "양력 생일",
     gregorianLunarBirthday: "해당 음력 생일",
@@ -58,7 +63,7 @@ export const translations = {
     invalidLunar: "존재하지 않는 음력 날짜입니다.",
     invalidDay: "선택한 월에 없는 날짜입니다.",
     invalidLeap: "태어난 해에 선택한 윤달이 없습니다.",
-    unsupportedYear: "지원 범위는 1000년부터 2127년까지입니다.",
+    unsupportedYear: "지원하는 양력 날짜는 1582년 10월 15일부터 2128년 12월 31일까지입니다.",
     reverseUnsupportedYear: "지원 범위는 1900년부터 2127년까지입니다.",
     conversionFailure: "달력 변환에 실패했습니다. 입력값을 다시 확인해 주세요.",
     completed: "계산이 완료되었습니다.",
@@ -111,14 +116,14 @@ export const translations = {
     iconSearch: "검색",
     iconCheck: "일치",
     iconNo: "불일치",
-    inputHelp: "생년월일을 입력하면 2127년까지의 일치 연도를 계산합니다.",
-    homeDescription: "음력 생일이 양력으로 언제인지 2127년까지 확인하고, 일정 파일을 다운로드해 원하는 캘린더 앱에 추가하세요.",
+    inputHelp: "생년월일을 입력하면 2128년까지의 일치 연도를 계산합니다.",
+    homeDescription: "음력 생일이 양력으로 언제인지 2128년까지 확인하고, 일정 파일을 다운로드해 원하는 캘린더 앱에 추가하세요.",
     infoHeadline: "음력 생일을 <span>내 캘린더로</span>.",
     infoSubheadline: "음력 생일의 양력 날짜를 확인하고, 일정 파일을 다운로드해 평소 쓰는 캘린더 앱에 추가하세요.",
     infoCard1Title: "음력 생일 확인하기",
     infoCard1Body: "양력이나 음력 생일을 입력해 두 달력의 날짜가 어떻게 대응하는지 확인하세요.",
     infoCard2Title: "앞으로의 생일 날짜 확인하기",
-    infoCard2Body: "2127년까지 음력 생일이 양력으로 언제인지 확인하고, 가족과 친구의 생일도 미리 챙기세요.",
+    infoCard2Body: "2128년까지 음력 생일이 양력으로 언제인지 확인하고, 가족과 친구의 생일도 미리 챙기세요.",
     infoCard3Title: "캘린더에 음력 생일 추가하기",
     infoCard3Body: "음력 생일 일정을 다운로드해 Apple 캘린더, Google 캘린더, Outlook 등 호환되는 캘린더 앱에 가져오세요.",
     privacyLink: "개인정보 처리방침",
@@ -169,7 +174,7 @@ export const translations = {
     updatesLink: "업데이트 로그",
     feedbackLink: "피드백",
     updatesTitle: "업데이트 로그",
-    updatesUpdated: "최종 업데이트: 2026년 11월 26일",
+    updatesUpdated: "최종 업데이트: 2026년 12월 10일",
     updatesIntro: "슈퍼생일의 주요 변경 사항과 개선 내역입니다.",
     historyTitle: "역사",
     historyDescription: "한국의 전통 음력의 역사와 음력의 원리를 알아보세요.",
@@ -214,6 +219,22 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v0.9.8",
+        date: "2026년 12월 10일",
+        dateIso: "2026-12-10",
+        items: [
+          "아일랜드어와 제주어 지원을 추가했습니다."
+        ]
+      },
+      {
+        version: "v0.9.7",
+        date: "2026년 12월 4일",
+        dateIso: "2026-12-04",
+        items: [
+          "지원하는 가장 이른 양력 날짜를 그레고리력이 처음 시행된 1582년 10월 15일로 설정했습니다."
+        ]
+      },
       {
         version: "v0.9.6",
         date: "2026년 11월 26일",
@@ -457,7 +478,7 @@ export const translations = {
     leapMonthHelp: "Most lunar birthdays are regular months. Choose leap month only if the family record explicitly says it was a leap lunar month.",
     check: "Check dates",
     matchingYears: "Matching years",
-    showThrough: "Show Through 2127",
+    showThrough: "Show Through 2128",
     matchingDescription: "These are the years when the recurring lunar birthday falls on the same Gregorian month and day as the solar birthday.",
     noMatchesTitle: "No matching years",
     noMatchesBody: "No year in the selected range has the lunar birthday and solar birthday on the same Gregorian month and day.",
@@ -467,7 +488,7 @@ export const translations = {
     regularSuffix: "regular month",
     leapSuffix: "leap month",
     allYears: "All years",
-    addThrough: "Add Through 2127",
+    addThrough: "Add Through 2128",
     year: "Year",
     solarBirthday: "Solar date",
     gregorianLunarBirthday: "Solar date of lunar birthday",
@@ -488,7 +509,7 @@ export const translations = {
     invalidLunar: "That lunar date does not exist.",
     invalidDay: "That day is outside the selected month.",
     invalidLeap: "The selected leap month did not exist in the birth year.",
-    unsupportedYear: "Supported years are 1000 through 2127.",
+    unsupportedYear: "Supported solar dates are October 15, 1582 through December 31, 2128.",
     reverseUnsupportedYear: "Supported years are 1900 through 2127.",
     conversionFailure: "Calendar conversion failed. Please check the input.",
     completed: "Calculation complete.",
@@ -541,14 +562,14 @@ export const translations = {
     iconSearch: "Search",
     iconCheck: "Match",
     iconNo: "No match",
-    inputHelp: "Enter a birthday to calculate matching years through 2127.",
-    homeDescription: "Find Korean lunar birthdays on the solar calendar, explore dates through 2127, and download calendar events for your favorite calendar app.",
+    inputHelp: "Enter a birthday to calculate matching years through 2128.",
+    homeDescription: "Find Korean lunar birthdays on the solar calendar, explore dates through 2128, and download calendar events for your favorite calendar app.",
     infoHeadline: "From the lunar calendar to <span>yours</span>.",
     infoSubheadline: "See when Korean lunar birthdays fall each year, then add them to your calendar app.",
     infoCard1Title: "Find lunar birthdays",
     infoCard1Body: "Enter a solar or lunar birthday to see how the dates correspond across both calendars.",
     infoCard2Title: "See birthdays ahead",
-    infoCard2Body: "See when lunar birthdays fall on the solar calendar through 2127, making it easy to plan for yourself, family, and friends.",
+    infoCard2Body: "See when lunar birthdays fall on the solar calendar through 2128, making it easy to plan for yourself, family, and friends.",
     infoCard3Title: "Add lunar birthdays to your calendar",
     infoCard3Body: "Download calendar events for lunar birthdays and import them into Apple Calendar, Google Calendar, Outlook, or another compatible calendar app.",
     privacyLink: "Privacy Policy",
@@ -599,7 +620,7 @@ export const translations = {
     updatesLink: "Update Log",
     feedbackLink: "Feedback",
     updatesTitle: "Update Log",
-    updatesUpdated: "Last updated: November 26, 2026",
+    updatesUpdated: "Last updated: December 10, 2026",
     updatesIntro: "A running record of major Super Saengil changes and improvements.",
     historyTitle: "History",
     historyDescription: "Explore the history of Korea’s traditional lunar calendar and how the lunar calendar works.",
@@ -644,6 +665,22 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v0.9.8",
+        date: "December 10, 2026",
+        dateIso: "2026-12-10",
+        items: [
+          "Added Irish and Jeju language support."
+        ]
+      },
+      {
+        version: "v0.9.7",
+        date: "December 4, 2026",
+        dateIso: "2026-12-04",
+        items: [
+          "Set the earliest supported solar calendar date to October 15, 1582, the day the Gregorian calendar first came into effect."
+        ]
+      },
       {
         version: "v0.9.6",
         date: "November 26, 2026",
@@ -860,3 +897,7 @@ export const translations = {
     ]
   }
 };
+
+translations.ga.updatesEntries = irishUpdateEntries(translations.en.updatesEntries);
+
+translations.jje.updatesEntries = jejuUpdateEntries(translations.ko.updatesEntries);

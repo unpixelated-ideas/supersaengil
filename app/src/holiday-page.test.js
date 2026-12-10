@@ -1,7 +1,8 @@
+import { HOLIDAY_PICKER_MAX_YEAR } from "./holiday-page.js";
 import { describe, expect, it } from 'vitest';
 import KoreanLunarCalendar from 'korean-lunar-calendar';
 import { koreanYearInfo, holidayCopy, holidayPageTemplate } from './holiday-page.js';
-import { MIN_YEAR, MAX_YEAR } from './calendar.js';
+import { MIN_YEAR } from './calendar.js';
 
 describe('Korean year indicators', () => {
   it.each([
@@ -28,7 +29,7 @@ describe('Korean year indicators', () => {
   });
   it('matches independent calendar gapja results and repeats every 60 years across the full selector range', () => {
     const calendar = new KoreanLunarCalendar();
-    for (let year = MIN_YEAR; year <= MAX_YEAR; year++) {
+    for (let year = MIN_YEAR; year <= HOLIDAY_PICKER_MAX_YEAR; year++) {
       const info = koreanYearInfo(year);
       expect(koreanYearInfo(year + 60)).toEqual(info);
       if (year <= 2050) {

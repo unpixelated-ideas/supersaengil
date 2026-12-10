@@ -80,6 +80,31 @@ describe("Korean lunar calendar conversion", () => {
     expect(solarToLunar(2127, solar.month, solar.day)).toMatchObject({ year: 2127, month: 3, day: 5 });
   });
 
+  it("round-trips the first solar date after the conversion table ends", () => {
+    const lunar = solarToLunar(2051, 1, 1);
+    expect(lunarToSolar(lunar.year, lunar.month, lunar.day, lunar.isLeapMonth))
+      .toMatchObject({ year: 2051, month: 1, day: 1 });
+  });
+
+  it.each([
+    [1582, 10, 15],
+    [2128, 12, 31]
+  ])("accepts solar birthday boundary %i-%i-%i in both input modes", (year, month, day) => {
+    const result = calculateMatches({ mode: "solar", year, month, day });
+    const lunarResult = calculateMatches({ mode: "lunar", ...result.lunarBirthday });
+    expect(lunarResult.solarBirthday).toMatchObject({ year, month, day });
+    expect(result.rows[0].recurrentSolar).toMatchObject({ year, month, day });
+  });
+
+  it("rejects birthdays outside the public solar range in either input mode", () => {
+    expect(() => calculateMatches({ mode: "solar", year: 1582, month: 10, day: 14 })).toThrow();
+    expect(() => calculateMatches({ mode: "solar", year: 2129, month: 1, day: 1 })).toThrow();
+    expect(() => calculateMatches({ mode: "lunar", ...solarToLunar(1582, 10, 4) })).toThrow("unsupportedYear");
+
+    const lunar = solarToLunar(2128, 12, 31);
+    expect(() => calculateMatches({ mode: "lunar", ...lunar, day: lunar.day + 1 })).toThrow("unsupportedYear");
+  });
+
   it("keeps the expand control in the omitted middle range", () => {
     const rows = Array.from({ length: 12 }, (_, index) => ({ year: 2000 + index }));
     expect(getDisplayRows(rows, false)).toMatchObject({ before: rows.slice(0, 3), middle: [], after: rows.slice(-3), omitted: 6 });

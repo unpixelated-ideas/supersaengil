@@ -52,7 +52,7 @@ describe("ICS calendar generation", () => {
     expect(calendar.filename).toBe("super-saengil-민아-5-1-leap.ics");
     expect(calendar.content).toContain("SUMMARY:민아 음력 생일");
     expect(calendar.content).toContain("입력한 생일: 2017년 5월 1일\\, 윤달");
-    expect(calendar.content).toContain("출처: 이 콘텐츠는 슈퍼생일에서 가져왔습니다.");
+    expect(unfold(calendar.content)).toContain("출처: 이 콘텐츠는 슈퍼생일에서 가져왔습니다.");
     expect(eventCount(calendar.content)).toBeLessThan(result.rows.length);
   });
 
@@ -62,7 +62,18 @@ describe("ICS calendar generation", () => {
 
     expect(calendar.filename).toBe("super-saengil-어머니-5-1-leap.ics");
     expect(calendar.content).toContain("SUMMARY:어머니 음력 생신");
-    expect(calendar.content).toContain("음력 생신: 2017년 5월 1일\\, 윤달");
+    expect(unfold(calendar.content)).toContain("음력 생신: 2017년 5월 1일\\, 윤달");
+  });
+
+  it("round-trips historical Hangul in names across locales and folds UTF-8 safely", () => {
+    const result = calculateMatches({ mode: "solar", year: 1988, month: 8, day: 18 });
+    const name = "ᄒᆞᆫ가ᇹ".repeat(5);
+    for (const lang of ["jje", "ko", "en", "ga"]) {
+      const { content, filename } = createBirthdayIcs({ result, lang, name, generatedAt, endYear: 1988 });
+      expect(filename).toContain(name);
+      expect(unfold(content)).toContain(name);
+      expect(content.split("\r\n").every((line) => Buffer.byteLength(line) <= 75)).toBe(true);
+    }
   });
 
   it("creates reverse-search events from matching rows only", () => {

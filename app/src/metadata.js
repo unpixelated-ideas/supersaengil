@@ -1,4 +1,5 @@
 import { translations } from './translations.js';
+import { discoverableLanguages, locales } from './locales.js';
 import { routePath } from './routes.js';
 
 export const productionUrl = 'https://unpixelated-ideas.github.io/supersaengil/';
@@ -27,8 +28,9 @@ export function pageMetadata({ lang, page }) {
       ['property', 'og:url', url(lang)],
       ['property', 'og:image', `${productionUrl}link-preview.png`],
       ['property', 'og:site_name', copy.appName],
-      ['property', 'og:locale', lang === 'ko' ? 'ko_KR' : 'en_US'],
-      ['property', 'og:locale:alternate', lang === 'ko' ? 'en_US' : 'ko_KR'],
+      ['property', 'og:locale', locales[lang].social],
+      ...discoverableLanguages.filter((tag) => tag !== lang).map((tag) => ['property', 'og:locale:alternate', locales[tag].social]),
+      ...(lang === 'ga' ? [['name', 'robots', 'noindex']] : []),
       ['name', 'twitter:card', 'summary_large_image'],
       ['name', 'twitter:title', socialTitle],
       ['name', 'twitter:description', description],
@@ -36,7 +38,7 @@ export function pageMetadata({ lang, page }) {
     ],
     links: [
       { rel: 'canonical', href: url(lang) },
-      ...['ko', 'en', 'x-default'].map((hreflang) => ({ rel: 'alternate', hreflang, href: url(hreflang === 'en' ? 'en' : 'ko') }))
+      ...[...discoverableLanguages, 'x-default'].map((hreflang) => ({ rel: 'alternate', hreflang, href: url(hreflang === 'x-default' ? 'ko' : hreflang) }))
     ]
   };
 }
@@ -57,8 +59,11 @@ export function syncMetadata(route) {
   const metadata = pageMetadata(route);
   document.title = metadata.title;
   document.documentElement.lang = metadata.lang;
+  if (metadata.lang !== 'ga') document.head.querySelector('meta[name="robots"][content="noindex"]')?.remove();
+  document.documentElement.dir = locales[metadata.lang].dir || 'ltr';
+  document.head.querySelectorAll('meta[property="og:locale:alternate"]').forEach((node) => node.remove());
   for (const [attr, key, value] of metadata.metas) {
-    let node = document.head.querySelector(`meta[${attr}="${key}"]`);
+    let node = key === "og:locale:alternate" ? null : document.head.querySelector(`meta[${attr}="${key}"]`);
     if (!node) { node = document.createElement('meta'); node.setAttribute(attr, key); document.head.append(node); }
     node.content = value;
   }

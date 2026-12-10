@@ -2026,3 +2026,47 @@ button:enabled:active { opacity: .8; }
 @keyframes language-text-in { from { opacity: 0; } }
 @keyframes language-picker-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes language-picker-in { from { opacity: 0; transform: translateY(-6px); } }
+
+:root[lang="jje"] body,
+.font-notice [lang="jje"],
+.historical-hangul {
+  font-family: "Locale jje", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+}
+
+:root[lang="jje"] :is(h1, h2, h3) { letter-spacing: normal; }
+
+.font-notice {
+  grid-column: 1 / -1;
+  margin-block-start: .375rem;
+  position: relative;
+  max-inline-size: 26rem;
+  padding: .65rem 3rem .65rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: .85rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.font-notice p { margin: 0; }
+.font-notice p + p { margin-block-start: .35em; }
+
+.font-notice button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.font-notice button svg { inline-size: 1rem; block-size: 1rem; }

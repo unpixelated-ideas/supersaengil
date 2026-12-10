@@ -17,6 +17,7 @@ function installDom(url = "http://localhost/", languages = ["ko-KR"]) {
   document.body.innerHTML = '<div id="app"></div>';
   history.replaceState(null, "", url);
   localStorage.clear();
+  sessionStorage.clear();
   dark = false;
   listeners.clear();
   Object.defineProperty(window, "matchMedia", {
@@ -78,6 +79,57 @@ describe("Super Saengil interface", () => {
     expect(document.body.textContent).toContain("Check dates");
   });
 
+  it("opens Irish from its direct URL and shows it as selected", async () => {
+    installDom("http://localhost/supersaengil/ga/?calendar=solar&year=1988&month=8&day=18", ["en-US"]);
+    await loadApp();
+
+    expect(location.pathname).toBe("/supersaengil/ga/");
+    expect(document.documentElement.lang).toBe("ga");
+    expect(document.body.textContent).toContain("Seiceáil na dátaí");
+    expect(document.body.textContent).toContain("18 Lúnasa 1988");
+    expect(document.querySelector('a[href="/supersaengil/ga/holidays/"]')).not.toBeNull();
+    expect(document.querySelector('[data-lang="ga"]').getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("[data-lang-select]").value).toBe("ga");
+    expect(localStorage.getItem("super-saengil-language")).toBeNull();
+    expect(document.querySelector('meta[name="robots"]').content).toBe("noindex");
+
+    document.querySelector('[data-lang="en"]').click();
+    expect(location.pathname).toBe("/supersaengil/en/");
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it("does not automatically select Irish at the bare URL", async () => {
+    installDom("http://localhost/supersaengil/", ["ga-IE", "en-US"]);
+    await loadApp();
+
+    expect(location.pathname).toBe("/supersaengil/en/");
+    expect(document.querySelector('link[hreflang="ga"]')).toBeNull();
+  });
+
+  it.each(["desktop", "mobile"])("switches to Gaeilge from the %s language picker", async (picker) => {
+    installDom("http://localhost/supersaengil/en/holidays/");
+    await loadApp();
+
+    const button = document.querySelector('[data-lang="ga"]');
+    const select = document.querySelector("[data-lang-select]");
+    expect(button.textContent.trim()).toBe("Gaeilge");
+    expect(select.querySelector('option[value="ga"]').label).toBe("Gaeilge");
+    if (picker === "desktop") {
+      button.click();
+    } else {
+      select.value = "ga";
+      select.dispatchEvent(new Event("change"));
+    }
+
+    expect(location.pathname).toBe("/supersaengil/ga/holidays/");
+    expect(document.documentElement.lang).toBe("ga");
+    expect(localStorage.getItem("super-saengil-language")).toBe("ga");
+
+    history.replaceState(null, "", "/supersaengil/");
+    await loadApp();
+    expect(location.pathname).toBe("/supersaengil/ga/");
+  });
+
   it("uses the first supported browser language", async () => {
     installDom("http://localhost/", ["en-US", "ko-KR"]);
     await loadApp();
@@ -121,6 +173,35 @@ describe("Super Saengil interface", () => {
     expect(localStorage.getItem("super-saengil-language")).toBe("en");
     expect(document.body.textContent).toContain("Check dates");
     expect(document.body.textContent).toContain("Appearance · 화면");
+  });
+
+  it("selects Jeju, dismisses the notice for the session, and restores it in a new session", async () => {
+    await loadApp();
+    document.querySelector('[data-lang="jje"]').click();
+    expect(location.pathname).toBe("/jje/");
+    expect(document.documentElement.lang).toBe("jje");
+    expect(localStorage.getItem("super-saengil-language")).toBe("jje");
+    expect(document.querySelector("[data-lang-select]").value).toBe("jje");
+    expect([...document.querySelectorAll(".font-notice p")].map((line) => line.lang)).toEqual(["ko", "jje"]);
+    document.querySelector("[data-dismiss-font-notice]").click();
+    expect(document.activeElement).toBe(document.querySelector(".language-picker summary"));
+    expect(document.querySelector(".font-notice")).toBeNull();
+    document.querySelector('[data-lang="en"]').click();
+    document.querySelector('[data-lang="jje"]').click();
+    expect(document.querySelector(".font-notice")).toBeNull();
+
+    installDom("http://localhost/jje/terms/");
+    await loadApp();
+    expect(document.documentElement.lang).toBe("jje");
+    expect(document.querySelector(".font-notice")).not.toBeNull();
+    expect(document.querySelector("h1").textContent).toBe(translations.jje.termsTitle);
+  });
+
+  it("selects Jeju from a saved preference on the bare homepage", async () => {
+    localStorage.setItem("super-saengil-language", "jje");
+    await loadApp();
+    expect(location.pathname).toBe("/jje/");
+    expect(document.documentElement.lang).toBe("jje");
   });
 
   it("localizes the informational section without mixing languages", async () => {
@@ -555,12 +636,12 @@ describe("Super Saengil interface", () => {
     expect(document.querySelector("#downloadTitle").textContent).toBe("Download calendar file");
     expect(document.querySelector('input[name="downloadBirthdayTerm"]')).toBeNull();
     expect(document.querySelector("[data-download-start-text]").textContent).toBe("1993");
-    expect(document.querySelector("[data-download-end-text]").textContent).toBe("2127");
-    expect(document.querySelector("[data-download-count-text]").textContent).toBe("135 dates");
+    expect(document.querySelector("[data-download-end-text]").textContent).toBe("2128");
+    expect(document.querySelector("[data-download-count-text]").textContent).toBe("136 dates");
     expect(document.querySelector("#downloadStartYear").getAttribute("min")).toBe("1993");
-    expect(document.querySelector("#downloadStartYear").getAttribute("max")).toBe("2127");
+    expect(document.querySelector("#downloadStartYear").getAttribute("max")).toBe("2128");
     expect(document.querySelector("#downloadEndYear").getAttribute("min")).toBe("1993");
-    expect(document.querySelector("#downloadEndYear").getAttribute("max")).toBe("2127");
+    expect(document.querySelector("#downloadEndYear").getAttribute("max")).toBe("2128");
     document.querySelector("#downloadStartYear").value = "1994";
     document.querySelector("#downloadStartYear").dispatchEvent(new Event("input", { bubbles: true }));
     document.querySelector("#downloadEndYear").value = "1995";

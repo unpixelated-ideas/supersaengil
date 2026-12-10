@@ -30,7 +30,7 @@ for (const lang of languages) {
   for (const page of pages) {
     const route = { lang, page };
     const routeDir = resolve(distDir, routePath(route).slice(1));
-    const depth = (lang === "en" ? 1 : 0) + (page ? 1 : 0);
+    const depth = routePath(route).split("/").filter(Boolean).length;
     const assetPrefix = depth ? "../".repeat(depth) : "./";
     const localized = template
       .replace('<html lang="ko">', `<html lang="${lang}">`)

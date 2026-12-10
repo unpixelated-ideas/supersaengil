@@ -1,7 +1,12 @@
+import { locales, usesNumericCalendar } from "./locales.js";
+import { jejuHolidayCopy } from "./translations-jje.js";
 import { calculateHolidays, HOLIDAY_MIN_YEAR, HOLIDAY_MAX_YEAR } from './holidays.js';
 import { calculationText } from './holiday-data.js';
 import { escapeHtml as escape } from './metadata.js';
-import { MIN_YEAR, MAX_YEAR } from './calendar.js';
+import { formatLunar, formatYear } from './format.js';
+import { MIN_YEAR } from './calendar.js';
+
+export const HOLIDAY_PICKER_MAX_YEAR = 2127;
 
 const stems = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
 const stemHanja = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
@@ -26,6 +31,7 @@ export function koreanYearInfo(year) {
 }
 
 export const holidayCopy = {
+  jje: jejuHolidayCopy(HOLIDAY_MIN_YEAR, HOLIDAY_MAX_YEAR),
   en: {
     animal: 'Animal', color: 'Color',
     animals: ['Rat', 'Cow', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Sheep', 'Monkey', 'Chicken', 'Dog', 'Pig'],
@@ -39,6 +45,20 @@ export const holidayCopy = {
     range: `Calculated dates are supported for ${HOLIDAY_MIN_YEAR}–${HOLIDAY_MAX_YEAR}. Dates outside this range are unavailable.`,
     hint: 'Select a holiday to see its calculation, lunar date, and story.',
     sources: 'Calendar references', kasi: 'Korea Astronomy and Space Science Institute', hansik: 'Hansik', nabil: 'Nabil'
+  },
+  ga: {
+    animal: 'Ainmhí', color: 'Dath',
+    animals: ['Francach', 'Bó', 'Tíogar', 'Coinín', 'Dragún', 'Nathair', 'Capall', 'Caora', 'Moncaí', 'Sicín', 'Madra', 'Muc'],
+    colors: ['Gorm', 'Dearg', 'Buí', 'Bán', 'Dubh'],
+    title: 'Féilte Gealaí', intro: 'Féach ar 20 féile agus nós séasúrach de chuid na Cóiré san ord ina dtiteann siad i rith na bliana.',
+    columns: ['Gaeilge', 'Cóiréis', 'Dáta Gréine', 'Ríomh', 'Dáta Gealaí', 'Cur Síos', 'Saoire Phoiblí?'],
+    previous: 'An bhliain roimhe', next: 'An bhliain dár gcionn', year: 'Bliain Ghréagórach', yes: 'Tá', no: 'Níl',
+    unavailable: 'Níl an dáta ar fáil', month: 'An deichiú mí ghealaí',
+    note: 'Ríomhtar na dátaí de réir fhéilire na Cóiré agus Am Caighdeánach na Cóiré. Úsáidtear na gnáthmhíonna gealaí agus ní dhéantar na féilte arís i míonna breise.',
+    publicNote: 'Léiríonn na lipéid saoire poiblí rangú reatha na Cóiré Theas. Ní áirítear stádas stairiúil ná laethanta saoire ionaid. Is cuid de thréimhse saoire Seollal í Oíche Chinn Bliana Gealaí.',
+    range: `Tá dátaí ríofa ar fáil do na blianta ${HOLIDAY_MIN_YEAR}–${HOLIDAY_MAX_YEAR}.`,
+    hint: 'Roghnaigh féile chun an ríomh, an dáta gealaí agus an cur síos a fheiceáil.',
+    sources: 'Foinsí féilire', kasi: 'Institiúid Réalteolaíochta agus Eolaíochta Spáis na Cóiré', hansik: 'Hansik', nabil: 'Nabil'
   },
   ko: {
     animal: '띠', color: '색상',
@@ -59,17 +79,18 @@ export const holidayCopy = {
 export function holidayPageTemplate(lang, year, homeHref, backLabel) {
   const c = holidayCopy[lang];
   const yearInfo = koreanYearInfo(year);
-  const dateFormatter = new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const hasTranslatedName = lang !== 'ko';
+  const dateFormatter = new Intl.DateTimeFormat(locales[lang].intl, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const date = (value) => dateFormatter.format(new Date(Date.UTC(value.year, value.month - 1, value.day)));
   const solar = (row) => row.solar ? `${date(row.solar)}${row.end ? ` – ${date(row.end)}` : ''}` : c.unavailable;
-  const lunar = (row) => !row.lunar ? c.unavailable : row.end ? c.month : `${row.lunar.isLeapMonth ? c.leap : ''}${lang === 'ko' ? `${row.lunar.month}월 ${row.lunar.day}일` : `${row.lunar.month}/${row.lunar.day}`}`;
+  const lunar = (row) => !row.lunar ? c.unavailable : row.end ? c.month : ['ga', 'jje'].includes(lang) ? formatLunar({ ...row.lunar, year: undefined }, lang, false) : `${row.lunar.isLeapMonth ? c.leap : ''}${lang === 'ko' ? `${row.lunar.month}월 ${row.lunar.day}일` : `${row.lunar.month}/${row.lunar.day}`}`;
   const status = (row) => `<span class="holiday-status ${row.publicHoliday ? 'is-public' : ''}"><span aria-hidden="true">${row.publicHoliday ? '✓' : ''}</span><span class="visually-hidden">${row.publicHoliday ? c.yes : c.no}</span></span>`;
   const name = (value) => {
     const [primary, ...secondary] = value.split(' / ');
     return `${escape(primary)}${secondary.length ? `<span class="holiday-secondary-name">${escape(secondary.join(' / '))}</span>` : ''}`;
   };
   const rows = calculateHolidays(year);
-  const cells = (row) => [...(lang === 'en' ? [name(row.en)] : []), `<span lang="ko">${name(row.ko)}</span>`, escape(solar(row)), escape(calculationText(row, lang)), escape(lunar(row)), escape(row.description[lang]), status(row)];
+  const cells = (row) => [...(hasTranslatedName ? [name(row[lang])] : []), `<span lang="ko">${name(row.ko)}</span>`, escape(solar(row)), escape(calculationText(row, lang)), escape(lunar(row)), escape(row.description[lang]), status(row)];
   return `<main class="holidays-main">
     <article class="legal-card holidays-card" aria-labelledby="holidaysTitle">
       <a class="back-link" href="${escape(homeHref)}">${escape(backLabel)}</a>
@@ -78,12 +99,12 @@ export function holidayPageTemplate(lang, year, homeHref, backLabel) {
         <div class="holiday-year" role="group" aria-label="${c.year}">
           <button type="button" data-holiday-year="-1" aria-label="${c.previous}" ${year <= MIN_YEAR ? 'disabled' : ''}>←</button>
           <select id="holidayYear" aria-label="${c.year}">
-            ${Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, index) => {
+            ${Array.from({ length: HOLIDAY_PICKER_MAX_YEAR - MIN_YEAR + 1 }, (_, index) => {
               const optionYear = MIN_YEAR + index;
-              return `<option value="${optionYear}" ${optionYear === year ? 'selected' : ''}>${lang === 'ko' ? `${optionYear}년` : optionYear}</option>`;
+              return `<option value="${optionYear}" ${optionYear === year ? 'selected' : ''}>${usesNumericCalendar(lang) ? formatYear(optionYear, lang) : optionYear}</option>`;
             }).join('')}
           </select>
-          <button type="button" data-holiday-year="1" aria-label="${c.next}" ${year >= MAX_YEAR ? 'disabled' : ''}>→</button>
+          <button type="button" data-holiday-year="1" aria-label="${c.next}" ${year >= HOLIDAY_PICKER_MAX_YEAR ? 'disabled' : ''}>→</button>
         </div>
         <div class="holiday-year-info" role="status" aria-live="polite" aria-atomic="true">
           <dl class="holiday-year-indicators">
@@ -109,8 +130,8 @@ export function holidayPageTemplate(lang, year, homeHref, backLabel) {
       </div>
       <div class="holiday-mobile"><p class="holiday-hint">${c.hint}</p>
         ${rows.map((row) => `<details class="holiday-item" data-holiday="${row.id}">
-          <summary><span class="holiday-summary"><strong>${name(lang === 'ko' ? row.ko : row.en)}</strong><span class="holiday-date">${escape(solar(row))}</span></span><span class="holiday-chevron" aria-hidden="true">⌄</span></summary>
-          <dl>${cells(row).map((value, index) => index === 0 || index === (lang === 'en' ? 2 : 1) ? '' : `<div><dt>${c.columns[index]}</dt><dd>${value}</dd></div>`).join('')}</dl>
+          <summary><span class="holiday-summary"><strong>${name(row[lang])}</strong><span class="holiday-date">${escape(solar(row))}</span></span><span class="holiday-chevron" aria-hidden="true">⌄</span></summary>
+          <dl>${cells(row).map((value, index) => index === 0 || index === (hasTranslatedName ? 2 : 1) ? '' : `<div><dt>${c.columns[index]}</dt><dd>${value}</dd></div>`).join('')}</dl>
         </details>`).join('')}
       </div>
       <div class="holiday-footnotes" hidden>

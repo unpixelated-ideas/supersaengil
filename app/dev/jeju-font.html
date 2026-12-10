@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="jje"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Jeju font development check</title>
+<link rel="stylesheet" href="/src/styles.css">
+<style>
+@font-face {font-family: YetHangul; src: url('/fonts/NanumBarunGothic-YetHangul.woff2') format('woff2');}
+html {color-scheme: light dark} body {background: Canvas; color: CanvasText; padding: 1rem}
+.font {font-family: YetHangul,sans-serif} button {font: inherit}
+</style>
+<label>Theme <select id="theme"><option>light dark</option><option>light</option><option>dark</option></select></label>
+<output id="status">Loading</output><main></main>
+<script>
+const samples = ['ᄒᆞᆫ저 옵서예', 'ᄀᆞᇀ은 ᄆᆞᆯ', 'ᄄᆞᆯ과 ᄃᆞᆯ', 'ᄋᆢᆸ', '안녕하세요'];
+for (const value of samples) {
+  const section = document.createElement('section');
+  const code = document.createElement('code');
+  code.textContent = [...value].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()).join(' ');
+  section.append(code);
+  for (const stack of ['', 'font']) {
+    const line = document.createElement('div');
+    line.className = stack;
+    for (const [size, weight] of [[16,400], [24,600], [48,700]]) {
+      const button = document.createElement('button');
+      button.textContent = value;
+      button.style.cssText = 'font-size:' + size + 'px;font-weight:' + weight;
+      line.append(button);
+    }
+    section.append(line);
+  }
+  document.querySelector('main').append(section);
+}
+theme.onchange = () => document.documentElement.style.colorScheme = theme.value;
+document.fonts.load('48px YetHangul').then(faces => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '48px YetHangul';
+  const widths = ['ᄒᆞᆫ','ᄀᆞᇀ','ᄆᆞᆯ','ᄄᆞᆯ','ᄋᆢᆸ','한'].map(s => ctx.measureText(s).width.toFixed(2));
+  document.getElementById('status').textContent = faces[0]?.status + ' | advances (px): ' + widths.join(', ');
+}).catch(() => document.getElementById('status').textContent = 'Font failed');
+</script>

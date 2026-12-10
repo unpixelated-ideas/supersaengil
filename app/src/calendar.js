@@ -1,6 +1,10 @@
 import KoreanLunarCalendar from "korean-lunar-calendar";
 
-export const MAX_YEAR = 2127;
+export const MAX_YEAR = 2128;
+export const REVERSE_MAX_YEAR = 2127;
+export const BIRTHDAY_MIN_SOLAR = "1582-10-15";
+export const BIRTHDAY_MAX_SOLAR = `${MAX_YEAR}-12-31`;
+export const BIRTHDAY_MIN_YEAR = Number(BIRTHDAY_MIN_SOLAR.slice(0, 4));
 export const MIN_YEAR = 1000;
 const TABLE_SOLAR_END = { year: 2050, month: 12, day: 31 };
 const SYNODIC_MONTH = 29.530588853;
@@ -12,6 +16,11 @@ export function isGregorianDate(year, month, day) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
   if (year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > 12 || day < 1) return false;
   return day <= daysInGregorianMonth(year, month);
+}
+
+export function isSupportedBirthdaySolar({ year, month, day }) {
+  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return isGregorianDate(year, month, day) && iso >= BIRTHDAY_MIN_SOLAR && iso <= BIRTHDAY_MAX_SOLAR;
 }
 
 export function daysInGregorianMonth(year, month) {
@@ -40,9 +49,14 @@ export function lunarToSolar(year, month, day, isLeapMonth = false) {
   if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(day) || day < 1 || day > 30) return null;
   if (year <= 2050) {
     const calendar = new KoreanLunarCalendar();
-    if (!calendar.setLunarDate(year, month, day, Boolean(isLeapMonth))) return null;
-    const solar = calendar.getSolarCalendar();
-    return { year: solar.year, month: solar.month, day: solar.day, source: "kari-table" };
+    if (calendar.setLunarDate(year, month, day, Boolean(isLeapMonth))) {
+      const solar = calendar.getSolarCalendar();
+      return { year: solar.year, month: solar.month, day: solar.day, source: "kari-table" };
+    }
+    // Lunar 2050 continues past the end of the table's solar year.
+    if (year !== TABLE_SOLAR_END.year || month < 11) return null;
+    const solar = astronomicalLunarToSolar(year, month, day, Boolean(isLeapMonth));
+    return solar && !isWithinTableSolar(solar.year, solar.month, solar.day) ? solar : null;
   }
   return astronomicalLunarToSolar(year, month, day, Boolean(isLeapMonth));
 }
@@ -62,15 +76,18 @@ export function calculateMatches({ mode, year, month, day, isLeapMonth = false }
     solarBirthday = convertedSolar;
   }
 
+  if (!isSupportedBirthdaySolar(solarBirthday)) throw new Error("unsupportedYear");
+
   const rows = [];
   const matches = [];
   for (let currentYear = year; currentYear <= MAX_YEAR; currentYear += 1) {
-    const recurrentSolar = lunarToSolar(
+    const candidate = lunarToSolar(
       currentYear,
       lunarBirthday.month,
       lunarBirthday.day,
       lunarBirthday.isLeapMonth
     );
+    const recurrentSolar = candidate && isSupportedBirthdaySolar(candidate) ? candidate : null;
     const isMatch = Boolean(
       recurrentSolar &&
       recurrentSolar.month === solarBirthday.month &&
@@ -178,7 +195,7 @@ function isWithinTableSolar(year, month, day) {
  * - 1000-2050 conversions use `korean-lunar-calendar`, which bundles KARI
  *   (Korea Astronomy and Space Science Institute) Korean lunar-solar tables.
  * - The package's published range ends at solar 2050-12-31 / lunar 2050-11-18.
- * - For 2051-2127 this module builds Korean lunar years astronomically in KST.
+ * - For 2051-2128 this module builds Korean lunar years astronomically in KST.
  *   New lunar months start at astronomical new moon in Korea Standard Time.
  *   Month 11 contains winter solstice; in a 13-month lunar year, the first
  *   month without a principal solar term is marked as the leap month.
@@ -188,8 +205,8 @@ function isWithinTableSolar(year, month, day) {
  */
 
 function astronomicalLunarToSolar(year, month, day, isLeapMonth) {
-  const months = buildLunarYear(year);
-  const target = months.find((item) => item.month === month && item.isLeapMonth === isLeapMonth);
+  const months = [...buildLunarYear(year), ...buildLunarYear(year + 1)];
+  const target = months.find((item) => item.lunarYear === year && item.month === month && item.isLeapMonth === isLeapMonth);
   if (!target || day > target.length) return null;
   const gregorian = jdnToGregorian(target.startJdn + day - 1);
   return { ...gregorian, source: "astronomical-kst" };
@@ -203,7 +220,7 @@ function astronomicalSolarToLunar(year, month, day) {
     const target = months.find((item) => jdn >= item.startJdn && jdn < item.nextStartJdn);
     if (target) {
       return {
-        year: lunarYear,
+        year: target.lunarYear,
         month: target.month,
         day: jdn - target.startJdn + 1,
         isLeapMonth: target.isLeapMonth,
@@ -229,13 +246,12 @@ function buildLunarYear(lunarYear) {
   }
 
   const months = starts.slice(0, -1).map((start, index) => {
-    let monthNumber = 11 + index;
-    if (monthNumber > 12) monthNumber -= 12;
-    if (leapIndex >= 0 && index > leapIndex) monthNumber -= 1;
-    if (monthNumber < 1) monthNumber += 12;
+    const monthNumber = 11 + index - Number(leapIndex >= 0 && index > leapIndex);
+    const belongsToPreviousYear = monthNumber < 13;
     return {
-      month: monthNumber,
+      month: belongsToPreviousYear ? monthNumber : monthNumber - 12,
       isLeapMonth: index === leapIndex,
+      lunarYear: belongsToPreviousYear ? lunarYear - 1 : lunarYear,
       startJdn: start,
       nextStartJdn: starts[index + 1],
       length: starts[index + 1] - start

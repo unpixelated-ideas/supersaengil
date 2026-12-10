@@ -1,11 +1,17 @@
+import { historicalHangul } from "./hangul.js";
+import { jejuCalendar } from "./translations-jje.js";
+import { locales, usesNumericCalendar } from "./locales.js";
 import { formatIsoDate, formatLunar, formatSolar } from "./format.js";
 
 const CALENDAR_ATTRIBUTION = {
+  jje: "이 내용은 슈퍼생일에서 가져왔수다.",
   ko: "이 콘텐츠는 슈퍼생일에서 가져왔습니다.",
-  en: "This content was retrieved from Super Saengil."
+  en: "This content was retrieved from Super Saengil.",
+  ga: "Fuarthas an t-ábhar seo ó Super Saengil."
 };
 
 const TEXT = {
+  jje: jejuCalendar,
   ko: {
     lunarBirthday: "음력 {birthdayTerm}",
     superSaengil: "슈퍼생일",
@@ -20,6 +26,21 @@ const TEXT = {
     sourceNote: "출처",
     filenameBirthday: "음력-{birthdayTerm}",
     filenameReverse: "역방향-검색"
+  },
+  ga: {
+    lunarBirthday: "Breithlá Gealaí",
+    superSaengil: "Super Saengil",
+    reverseMatch: "Toradh Cuardaigh Droim ar Ais",
+    originalInput: "Dáta a cuireadh isteach",
+    targetDate: "Spriocdháta",
+    birthDate: "Dáta breithe",
+    lunarBirthdayLabel: "Breithlá gealaí de réir fhéilire na Cóiré",
+    gregorianDate: "Dáta Gréagórach",
+    superSaengilNote: "Is bliain Super Saengil í seo. Titeann an breithlá gréine agus an breithlá gealaí ar an dáta céanna.",
+    reverseNote: "Is toradh cuardaigh droim ar ais é an dáta seo a bhfuil an comhfhreagras céanna idir an dáta gréine agus an dáta gealaí aige agus atá ag an spriocdháta.",
+    sourceNote: "Foinse",
+    filenameBirthday: "breithla-gealai",
+    filenameReverse: "cuardach-droim-ar-ais"
   },
   en: {
     lunarBirthday: "Lunar Birthday",
@@ -158,7 +179,8 @@ function formatInput(mode, solarBirthday, lunarBirthday, lang) {
 
 function personTitle(name, title, lang) {
   if (!name) return title;
-  return lang === "ko" ? `${name} ${title}` : `${name}'s ${title}`;
+  if (lang === "ga") return `${title} (${name})`;
+  return usesNumericCalendar(lang) ? `${name} ${title}` : `${name}'s ${title}`;
 }
 
 function formatIcsDate(date) {
@@ -180,10 +202,9 @@ function lunarKey(date) {
 }
 
 function safeFilename(parts) {
-  const basename = parts
-    .filter(Boolean)
-    .join("-")
-    .normalize("NFC")
+  const joined = parts.filter(Boolean).join("-");
+  const value = historicalHangul.test(joined) ? joined : joined.normalize("NFC");
+  const basename = value
     .replace(/[^\p{L}\p{N}-]+/gu, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
@@ -192,23 +213,30 @@ function safeFilename(parts) {
 }
 
 function foldIcsLine(line) {
-  if (line.length <= 75) return line;
   const chunks = [];
-  let remaining = line;
-  while (remaining.length > 75) {
-    chunks.push(remaining.slice(0, 75));
-    remaining = ` ${remaining.slice(75)}`;
+  let chunk = "";
+  let bytes = 0;
+  for (const character of line) {
+    const code = character.codePointAt(0);
+    const width = code <= 0x7F ? 1 : code <= 0x7FF ? 2 : code <= 0xFFFF ? 3 : 4;
+    if (bytes + width > 75) {
+      chunks.push(chunk);
+      chunk = " ";
+      bytes = 1;
+    }
+    chunk += character;
+    bytes += width;
   }
-  chunks.push(remaining);
+  chunks.push(chunk);
   return chunks.join("\r\n");
 }
 
 function normalizeLang(lang) {
-  return lang === "ko" ? "ko" : "en";
+  return Object.hasOwn(TEXT, lang) ? lang : "en";
 }
 
 function localizedText(lang, birthdayTerm) {
-  const term = lang === "ko" && birthdayTerm === "honorific" ? "생신" : "생일";
+  const term = locales[lang].birthdayTerms && birthdayTerm === "honorific" ? "생신" : "생일";
   return Object.fromEntries(
     Object.entries(TEXT[lang]).map(([key, value]) => [key, String(value).replaceAll("{birthdayTerm}", term)])
   );

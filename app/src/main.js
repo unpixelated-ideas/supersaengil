@@ -1,11 +1,13 @@
 import "./styles.css";
 import { captureMotion, finishMotion, prefersReducedMotion } from "./motion.js";
-import { holidayPageTemplate } from "./holiday-page.js";
+import { holidayPageTemplate, HOLIDAY_PICKER_MAX_YEAR } from "./holiday-page.js";
 import { parseRoute, routePath } from "./routes.js";
 import { syncMetadata } from "./metadata.js";
-import { calculateMatches, calculateReverseMatches, getDisplayRows, isGregorianDate, lunarToSolar, MAX_YEAR, MIN_YEAR } from "./calendar.js";
+import { calculateMatches, calculateReverseMatches, getDisplayRows, isGregorianDate, lunarToSolar, isSupportedBirthdaySolar, BIRTHDAY_MIN_SOLAR, BIRTHDAY_MAX_SOLAR, BIRTHDAY_MIN_YEAR, MAX_YEAR, MIN_YEAR, REVERSE_MAX_YEAR } from "./calendar.js";
 import { formatIsoDate, formatLunar, formatSolar, formatYear } from "./format.js";
 import { createBirthdayIcs, createReverseIcs, downloadTextFile } from "./ics.js";
+import { discoverableLanguages, locales, selectableLanguages } from "./locales.js";
+import { registerLocaleFonts, updateHistoricalInputFont } from "./locale-fonts.js";
 import { translations } from "./translations.js";
 
 const storageKeys = {
@@ -16,15 +18,20 @@ const storageKeys = {
   reverseUnlocked: "super-saengil-reverse-unlocked"
 };
 
+const noticeKey = "super-saengil-jeju-font-notice-dismissed";
+let fontNoticeDismissed = false;
+try { fontNoticeDismissed = sessionStorage.getItem(noticeKey) === "true"; } catch {}
+
 // The bare home URL is the entry point; explicit language/page links stay stable.
 const entryRoute = parseRoute(location.pathname);
+registerLocaleFonts(entryRoute.basePath);
 if (entryRoute.isHome && entryRoute.lang === "ko") {
   const savedLanguage = localStorage.getItem(storageKeys.lang);
   const browserLanguage = (navigator.languages?.length ? navigator.languages : [navigator.language])
     .map((language) => language?.toLowerCase().split("-")[0])
-    .find((language) => language === "ko" || language === "en");
-  const language = ["ko", "en"].includes(savedLanguage) ? savedLanguage : browserLanguage || "ko";
-  if (language === "en") {
+    .find((language) => discoverableLanguages.includes(language));
+  const language = selectableLanguages.includes(savedLanguage) ? savedLanguage : browserLanguage || "ko";
+  if (language !== "ko") {
     history.replaceState(null, "", `${routePath({ ...entryRoute, lang: language })}${location.search}${location.hash}`);
   }
 }
@@ -86,7 +93,7 @@ function rawT(key) {
 }
 
 function isHonorificBirthday() {
-  return state.lang === "ko" && state.birthdayTerm === "honorific";
+  return locales[state.lang].birthdayTerms && state.birthdayTerm === "honorific";
 }
 
 function localizeBirthdayTerm(value) {
@@ -158,7 +165,7 @@ function render() {
               </div>
             </details>
             <select class="setting-select mobile-setting-select" data-lang-select aria-label="${t("languageLabel")}">
-              ${languageOptions().map(([value, label]) => `<option value="${value}" ${state.lang === value ? "selected" : ""}>${label}</option>`).join("")}
+              ${languageOptions().map(([value, label]) => `<option value="${value}" lang="${value}" ${state.lang === value ? "selected" : ""}>${label}</option>`).join("")}
             </select>
           </div>
           <div class="control-stack">
@@ -176,6 +183,7 @@ function render() {
             </select>
           </div>
           ${birthdayTermControl()}
+          ${fontNoticeTemplate()}
         </div>
       </header>
 
@@ -204,7 +212,7 @@ function homePageTemplate(isReverse) {
 
       ${infoSectionTemplate()}
 
-      <div class="live-region" role="status" aria-live="polite">${state.result || state.reverseResult ? t("completed") : state.error}</div>
+      <div class="live-region" role="status" aria-live="polite">${state.result || state.reverseResult ? t("completed") : state.error ? t(state.error) : ""}</div>
       ${isReverse && state.reverseResult ? reverseResultsTemplate() : ""}
       ${!isReverse && state.result ? resultsTemplate() : ""}
     </main>
@@ -231,13 +239,13 @@ function normalFormTemplate() {
           <button type="button" class="calendar-picker-button" aria-label="${t("chooseSolarDate")}" title="${t("chooseSolarDate")}" aria-controls="solarDatePicker">
             ${icon("calendar")}
           </button>
-          <input id="solarDatePicker" class="visually-hidden" type="date" min="${MIN_YEAR}-01-01" max="${MAX_YEAR}-12-31" tabindex="-1" aria-label="${t("chooseSolarDate")}" />
+          <input id="solarDatePicker" class="visually-hidden" type="date" min="${BIRTHDAY_MIN_SOLAR}" max="${BIRTHDAY_MAX_SOLAR}" tabindex="-1" aria-label="${t("chooseSolarDate")}" />
         </div>
       ` : ""}
     </div>
     <form id="birthdayForm" novalidate>
       <div class="field-grid ${state.mode === "lunar" ? "field-grid-lunar" : "field-grid-solar"}">
-        ${numberField("year", t("birthYear"), MIN_YEAR, MAX_YEAR, t("yearPlaceholder"), state.fields.year)}
+        ${numberField("year", t("birthYear"), BIRTHDAY_MIN_YEAR, MAX_YEAR, t("yearPlaceholder"), state.fields.year)}
         ${numberField("month", state.mode === "solar" ? t("birthMonth") : t("lunarMonth"), 1, 12, t("monthPlaceholder"), state.fields.month)}
         ${numberField("day", state.mode === "solar" ? t("birthDay") : t("lunarDay"), 1, state.mode === "solar" ? 31 : 30, t("dayPlaceholder"), state.fields.day)}
         ${state.mode === "lunar" ? monthTypeControl() : ""}
@@ -246,7 +254,7 @@ function normalFormTemplate() {
         </button>
       </div>
       ${searchModeControl()}
-      <p id="formError" class="error" role="alert">${state.error}</p>
+      <p id="formError" class="error" role="alert">${state.error ? t(state.error) : ""}</p>
     </form>
   `;
 }
@@ -259,7 +267,7 @@ function reverseFormTemplate() {
     </div>
     <form id="birthdayForm" novalidate>
       <div class="field-grid ${state.reverseMode === "lunar" ? "reverse-field-grid reverse-field-grid-lunar" : "reverse-field-grid"}">
-        ${numberField("year", t("targetYear"), 1900, MAX_YEAR, String(new Date().getFullYear()), state.reverseFields.year)}
+        ${numberField("year", t("targetYear"), 1900, REVERSE_MAX_YEAR, String(new Date().getFullYear()), state.reverseFields.year)}
         ${numberField("month", state.reverseMode === "solar" ? t("targetMonth") : t("lunarMonth"), 1, 12, t("monthPlaceholder"), state.reverseFields.month)}
         ${numberField("day", state.reverseMode === "solar" ? t("targetDay") : t("lunarDay"), 1, state.reverseMode === "solar" ? 31 : 30, t("dayPlaceholder"), state.reverseFields.day)}
         ${state.reverseMode === "lunar" ? monthTypeControl("reverseIsLeapMonth", state.reverseFields.isLeapMonth) : ""}
@@ -268,7 +276,7 @@ function reverseFormTemplate() {
         </button>
       </div>
       ${searchModeControl()}
-      <p id="formError" class="error" role="alert">${state.error}</p>
+      <p id="formError" class="error" role="alert">${state.error ? t(state.error) : ""}</p>
     </form>
   `;
 }
@@ -296,22 +304,33 @@ function themeIndex() {
 }
 
 function languageOptions() {
-  const options = [["en", "English"], ["ko", "한국어"]];
-  return state.lang === "ko" ? options.reverse() : options;
+  const order = state.lang === "ko" ? ["ko", "en"] : ["en", "ko"];
+  const remaining = selectableLanguages.filter((lang) => !order.includes(lang));
+  return [...order, ...remaining].map((lang) => [lang, locales[lang].nativeName]);
+}
+
+function fontNoticeTemplate() {
+  if (state.lang !== "jje" || fontNoticeDismissed) return "";
+  return `
+    <aside class="font-notice" aria-label="${escapeAttr(t("fontNoticeLabel"))}">
+      <p lang="ko"><strong>한국어</strong> 일부 기기나 브라우저에서는 아래아 같은 제주어 옛한글 글자가 제대로 표시되지 않을 수 있습니다.</p>
+      <p lang="jje"><strong>제주어</strong> 기기나 브라우저에 따라 제주어 아래아 ᄀᆞᇀ은 옛한글이 제대로 안 보일 수 이수다.</p>
+      <button type="button" data-dismiss-font-notice aria-label="${escapeAttr(t("close"))}">${icon("x")}</button>
+    </aside>`;
 }
 
 function languageButton(value, label) {
   return `
-    <button type="button" class="segment" data-lang="${value}" aria-pressed="${state.lang === value}">
+    <button type="button" class="segment" data-lang="${value}" lang="${value}" aria-pressed="${state.lang === value}">
       <span>${label}</span>
     </button>
   `;
 }
 
 function birthdayTermControl() {
-  if (state.lang !== "ko") return "";
+  if (!locales[state.lang].birthdayTerms) return "";
   return `
-    <fieldset class="birthday-term-control" aria-label="생일 또는 생신">
+    <fieldset class="birthday-term-control" aria-label="${escapeAttr(rawT("downloadBirthdayTermLabel"))}">
       <label>
         <input type="radio" name="birthdayTerm" value="birthday" ${state.birthdayTerm !== "honorific" ? "checked" : ""} />
         <span>생일</span>
@@ -436,7 +455,7 @@ function passwordModalTemplate() {
             <span class="visually-hidden">${t("passwordTitle")}</span>
             <input id="passwordInput" name="password" type="password" autocomplete="off" placeholder="${escapeAttr(t("passwordPlaceholder"))}" value="${escapeAttr(state.password)}" />
           </label>
-          <p class="error password-error" role="alert">${state.passwordError}</p>
+          <p class="error password-error" role="alert">${state.passwordError ? t(state.passwordError) : ""}</p>
           <button class="primary-button password-unlock" type="submit">${t("unlock")}</button>
         </form>
       </dialog>
@@ -464,7 +483,7 @@ function downloadModalTemplate() {
             <span class="visually-hidden">${t("downloadNameLabel")}</span>
             <input id="downloadNameInput" name="downloadName" type="text" autocomplete="name" placeholder="${escapeAttr(t("downloadNamePlaceholder"))}" value="${escapeAttr(state.downloadName)}" />
           </label>
-          ${state.lang === "ko" ? `
+          ${locales[state.lang].birthdayTerms ? `
             <fieldset class="birthday-term-choice" aria-label="${escapeAttr(rawT("downloadBirthdayTermLabel"))}">
               <label>
                 <input type="radio" name="downloadBirthdayTerm" value="birthday" ${state.downloadHonorificBirthday ? "" : "checked"} />
@@ -613,7 +632,7 @@ function honorificLegalNoticeTemplate() {
   if (!isHonorificBirthday()) return "";
   return `
     <p class="legal-note">
-      슈퍼생일은 앱의 공식 명칭입니다. 슈퍼생신은 한국어 화면에서 선택할 수 있는 표시 방식이며, 별도의 서비스나 법적 명칭이 아닙니다.
+      ${state.lang === "jje" ? rawT("honorificLegalNotice") : "슈퍼생일은 앱의 공식 명칭입니다. 슈퍼생신은 한국어 화면에서 선택할 수 있는 표시 방식이며, 별도의 서비스나 법적 명칭이 아닙니다."}
     </p>
   `;
 }
@@ -741,7 +760,7 @@ function reverseResultsTemplate() {
       ${missingCount ? `<p class="recurrence">${t("missingReverseDates")}: ${missingCount}</p>` : ""}
       ${reverseSummaryYearsTemplate(reverseResult.matches)}
       <button type="button" id="copyResults" class="copy-button">
-        ${icon("copy")}<span>${state.copyMessage || t("copyResults")}</span>
+        ${icon("copy")}<span>${t(state.copyMessage || "copyResults")}</span>
       </button>
     </section>
     <section class="table-section" aria-labelledby="reverseAllYearsTitle">
@@ -890,7 +909,7 @@ function statusCell(row) {
 function bindEvents() {
   app.querySelector('#holidayYear')?.addEventListener('change', (event) => {
     const year = Number(event.target.value);
-    if (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR) return;
+    if (!Number.isInteger(year) || year < MIN_YEAR || year > HOLIDAY_PICKER_MAX_YEAR) return;
     state.holidayYear = year;
     render();
     app.querySelector('#holidayYear')?.focus({ preventScroll: true });
@@ -898,7 +917,7 @@ function bindEvents() {
   app.querySelectorAll('[data-holiday-year]').forEach((button) => {
     button.addEventListener('click', () => {
       const direction = button.dataset.holidayYear;
-      state.holidayYear = Math.max(MIN_YEAR, Math.min(MAX_YEAR, state.holidayYear + Number(direction)));
+      state.holidayYear = Math.max(MIN_YEAR, Math.min(HOLIDAY_PICKER_MAX_YEAR, state.holidayYear + Number(direction)));
       render();
       app.querySelector(`[data-holiday-year="${direction}"]`)?.focus({ preventScroll: true });
     });
@@ -909,6 +928,25 @@ function bindEvents() {
   });
 
   const languagePicker = app.querySelector(".language-picker");
+  const dismissNotice = app.querySelector("[data-dismiss-font-notice]");
+  dismissNotice?.addEventListener("click", () => {
+    fontNoticeDismissed = true;
+    try { sessionStorage.setItem(noticeKey, "true"); } catch {}
+    dismissNotice.closest(".font-notice").remove();
+    const selector = window.matchMedia("(max-width: 620px)").matches
+      ? app.querySelector("[data-lang-select]")
+      : languagePicker.querySelector("summary");
+    selector.focus({ preventScroll: true });
+  });
+
+  const nameInput = app.querySelector("#downloadNameInput");
+  if (nameInput) {
+    updateHistoricalInputFont(nameInput);
+    nameInput.addEventListener("input", () => {
+      state.downloadName = nameInput.value;
+      updateHistoricalInputFont(nameInput);
+    });
+  }
   languagePicker?.addEventListener("focusout", (event) => {
     if (!languagePicker.contains(event.relatedTarget)) languagePicker.open = false;
   });
@@ -1060,9 +1098,9 @@ function bindEvents() {
 
   const solarDatePicker = document.querySelector("#solarDatePicker");
   document.querySelector(".calendar-picker-button")?.addEventListener("click", () => {
-    const values = ["year", "month", "day"].map((name) => Number(document.getElementById(name).value));
-    solarDatePicker.value = isGregorianDate(...values)
-      ? `${String(values[0]).padStart(4, "0")}-${String(values[1]).padStart(2, "0")}-${String(values[2]).padStart(2, "0")}`
+    const [year, month, day] = ["year", "month", "day"].map((name) => Number(document.getElementById(name).value));
+    solarDatePicker.value = isSupportedBirthdaySolar({ year, month, day })
+      ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
       : "";
     try {
       solarDatePicker.showPicker();
@@ -1139,9 +1177,13 @@ function updateDateFieldChecks(form) {
   if (validDay && validMonth && (validYear || !value(year))) {
     const date = [Number(value(year) || new Date().getFullYear()), Number(value(month)), Number(value(day))];
     const leapMonth = isLeapMonth ?? reverseIsLeapMonth;
-    validDay = leapMonth
-      ? Boolean(lunarToSolar(...date, leapMonth.value === "true"))
-      : isGregorianDate(...date);
+    const [dateYear, dateMonth, dateDay] = date;
+    const solar = leapMonth
+      ? lunarToSolar(...date, leapMonth.value === "true")
+      : { year: dateYear, month: dateMonth, day: dateDay };
+    validDay = Boolean(solar && (state.reverseUnlocked && state.searchMode === "reverse"
+      ? isGregorianDate(solar.year, solar.month, solar.day)
+      : isSupportedBirthdaySolar(solar)));
   }
 
   year.toggleAttribute("data-valid", validYear);
@@ -1179,7 +1221,7 @@ function submit() {
   const isLeapMonth = state.fields.isLeapMonth === "true";
   const validation = validateInput(year, month, day, isLeapMonth);
   if (validation) {
-    state.error = t(validation);
+    state.error = validation;
     state.result = null;
     render();
     return;
@@ -1191,7 +1233,7 @@ function submit() {
     state.expanded = false;
     updateUrl(year, month, day, isLeapMonth);
   } catch (error) {
-    state.error = t(error.message in translations[state.lang] ? error.message : "conversionFailure");
+    state.error = Object.hasOwn(translations[state.lang], error.message) ? error.message : "conversionFailure";
     state.result = null;
   }
   render();
@@ -1205,7 +1247,7 @@ function submitReverse() {
   const isLeapMonth = state.reverseFields.isLeapMonth === "true";
   const validation = validateReverseInput(year, month, day, isLeapMonth);
   if (validation) {
-    state.error = t(validation);
+    state.error = validation;
     state.reverseResult = null;
     render();
     return;
@@ -1217,7 +1259,7 @@ function submitReverse() {
     state.copyMessage = "";
     state.expanded = false;
   } catch (error) {
-    state.error = t(error.message in translations[state.lang] ? error.message : "conversionFailure");
+    state.error = Object.hasOwn(translations[state.lang], error.message) ? error.message : "conversionFailure";
     state.reverseResult = null;
   }
   render();
@@ -1247,13 +1289,15 @@ function focusSearchResults() {
 function validateInput(year, month, day, isLeapMonth) {
   if (!state.fields.month || !state.fields.day) return "missingFields";
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return "missingFields";
-  if (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR) return "unsupportedYear";
+  if (!Number.isInteger(year) || year < BIRTHDAY_MIN_YEAR || year > MAX_YEAR) return "unsupportedYear";
   if (!Number.isInteger(month) || month < 1 || month > 12) return state.mode === "solar" ? "invalidGregorian" : "invalidLunar";
   if (!Number.isInteger(day) || day < 1 || day > 30 + (state.mode === "solar" ? 1 : 0)) return "invalidDay";
   if (state.mode === "solar" && !isGregorianDate(year, month, day)) return "invalidGregorian";
+  if (state.mode === "solar" && !isSupportedBirthdaySolar({ year, month, day })) return "unsupportedYear";
   if (state.mode === "lunar") {
     const convertedSolar = lunarToSolar(year, month, day, isLeapMonth);
     if (!convertedSolar) return isLeapMonth ? "invalidLeap" : "invalidDay";
+    if (!isSupportedBirthdaySolar(convertedSolar)) return "unsupportedYear";
   }
   return "";
 }
@@ -1261,7 +1305,7 @@ function validateInput(year, month, day, isLeapMonth) {
 function validateReverseInput(year, month, day, isLeapMonth) {
   if (!state.reverseFields.month || !state.reverseFields.day) return "missingFields";
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return "missingFields";
-  if (!Number.isInteger(year) || year < 1900 || year > MAX_YEAR) return "reverseUnsupportedYear";
+  if (!Number.isInteger(year) || year < 1900 || year > REVERSE_MAX_YEAR) return "reverseUnsupportedYear";
   if (!Number.isInteger(month) || month < 1 || month > 12) return state.reverseMode === "solar" ? "invalidGregorian" : "invalidLunar";
   if (!Number.isInteger(day) || day < 1 || day > 30 + (state.reverseMode === "solar" ? 1 : 0)) return "invalidDay";
   if (state.reverseMode === "solar" && !isGregorianDate(year, month, day)) return "invalidGregorian";
@@ -1275,7 +1319,7 @@ function validateReverseInput(year, month, day, isLeapMonth) {
 function unlockReverseSearch(value) {
   state.password = String(value);
   if (!isAcceptedPassword(state.password)) {
-    state.passwordError = t("passwordError");
+    state.passwordError = "passwordError";
     render();
     document.querySelector("#passwordInput")?.focus();
     return;
@@ -1452,7 +1496,7 @@ function updatesHref() { return pageHref("updates"); }
 function historyHref() { return pageHref("history"); }
 
 function feedbackHref() {
-  return state.lang === "en" ? "https://forms.gle/a3MwRuEbXrjJtroo8" : "https://forms.gle/xzdA9z1RYmiFkb1L9";
+  return ["ko", "jje"].includes(state.lang) ? "https://forms.gle/xzdA9z1RYmiFkb1L9" : "https://forms.gle/a3MwRuEbXrjJtroo8";
 }
 
 function homeHref() {
@@ -1481,7 +1525,7 @@ async function copyReverseResults() {
     document.execCommand("copy");
     textarea.remove();
   }
-  state.copyMessage = t("copied");
+  state.copyMessage = "copied";
   render();
 }
 
