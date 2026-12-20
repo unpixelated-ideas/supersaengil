@@ -10,6 +10,15 @@ export const irish = {
   light: "Geal",
   dark: "Dorcha",
   solarTab: "Breithlá Gréine",
+  enterJulian: "Iontráil mar dháta Iúilíoch",
+  julianHeading: "Iontráil dáta san fhéilire Iúilíoch",
+  gregorianEquivalent: "Dáta coibhéiseach san fhéilire Gréagórach",
+  enterGregorian: "Iontráil mar dháta Gréagórach ina ionad",
+  julianHelpLabel: "Maidir leis an bhféilire Iúilíoch",
+  julianHelp: "Bhí an féilire Iúilíoch in úsáid i mórán tíortha sular glacadh leis an bhféilire Gréagórach. D’fhéadfadh dátaí Iúilíocha a bheith i seantaifid teaghlaigh.",
+  julianMissing: "Iontráil an bhliain, an mhí agus an lá.",
+  julianInvalid: "Iontráil dáta bailí san fhéilire Iúilíoch.",
+  julianRange: "Iontráil dáta Iúilíoch idir an 5 Deireadh Fómhair 1582 agus an 15 Feabhra 1923, an dá dháta sin san áireamh.",
   chooseSolarDate: "Roghnaigh an breithlá gréine ón bhféilire",
   lunarTab: "Breithlá Gealaí",
   birthYear: "Bliain bhreithe",
@@ -166,7 +175,7 @@ export const irish = {
   updatesLink: "Loga Nuashonruithe",
   feedbackLink: "Aiseolas",
   updatesTitle: "Loga Nuashonruithe",
-  updatesUpdated: "Nuashonraithe an 10 Nollaig 2026",
+  updatesUpdated: "Nuashonraithe an 12 Nollaig 2026",
   updatesIntro: "Cuntas ar na príomhathruithe agus feabhsuithe ar Super Saengil.",
   historyTitle: "Stair",
   historyDescription: "Faigh amach faoi stair fhéilire gealaí traidisiúnta na Cóiré agus faoin gcaoi a n-oibríonn sé.",
@@ -294,6 +303,11 @@ export const irish = {
 };
 
 const updateNotes = {
+  "v0.9.9": [
+    "Is féidir anois dátaí ón bhféilire Iúilianach ón 5 Deireadh Fómhair 1582 go dtí an 15 Feabhra 1923 a úsáid agus breithlaethanta á gcuardach.",
+    "Réitíodh fadhb a chuir cosc ar úsáideoirí teanga na haipe a athrú sa bhrabhsálaí.",
+    "Rinneadh mionathruithe ar an gcomhéadan chun é a dhéanamh níos éasca bogadh timpeall na haipe."
+  ],
   "v0.9.8": ["Cuireadh tacaíocht don Ghaeilge agus do theanga Jeju leis."],
   "v0.9.7": ["Socraíodh gurb é an 15 Deireadh Fómhair 1582 an dáta gréine is luaithe is féidir a úsáid. Ba é sin an lá a tháinig an féilire Gréagórach i bhfeidhm den chéad uair."],
   "v0.9.6": [

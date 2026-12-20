@@ -527,8 +527,109 @@ h1 {
   align-items: end;
 }
 
+.julian-controls {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: -8px;
+  opacity: 1;
+  transition: opacity var(--motion-control) ease-out, display var(--motion-control) allow-discrete;
+}
+
+.julian-controls[hidden] { opacity: 0; }
+
+@starting-style {
+  .julian-controls:not([hidden]) { opacity: 0; }
+}
+
+@media (min-width: 901px) {
+  .field-grid-solar:not(.field-grid-julian) .primary-button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+.field-grid-julian .primary-button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.julian-switch {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-strong);
+  font: inherit;
+  font-size: .875rem;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  cursor: pointer;
+}
+
+.julian-equivalent {
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.julian-equivalent span {
+  display: block;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.julian-equivalent time {
+  font-weight: 600;
+}
+
+.birthday-heading:has(.julian-help) {
+  position: relative;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.julian-help { flex: none; }
+
+.julian-help summary {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--primary-strong);
+  border-radius: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.julian-help summary::-webkit-details-marker { display: none; }
+.julian-help summary:hover,
+.julian-help[open] summary { background: var(--primary-soft); }
+
+.julian-help p {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  width: min(18rem, 100%);
+  margin: 4px 0 0;
+  padding: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: .875rem;
+}
+
 .reverse-field-grid {
   grid-template-columns: repeat(3, minmax(120px, 1fr)) auto;
+}
+
+.field-grid.field-grid-julian {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .reverse-field-grid-lunar {
@@ -1635,6 +1736,7 @@ tr.matched td {
   }
 
   .primary-button { grid-column: 1 / -1; }
+  .field-grid-julian .primary-button { justify-self: stretch; }
 }
 
 @media (max-width: 620px) {
@@ -1652,6 +1754,7 @@ tr.matched td {
   .setting-select { padding-left: 10px; min-height: 44px; }
 
   .field-grid,
+  .field-grid.field-grid-julian,
   .field-grid-lunar,
   .reverse-field-grid,
   .reverse-field-grid-lunar {
@@ -2070,3 +2173,106 @@ button:enabled:active { opacity: .8; }
 }
 
 .font-notice button svg { inline-size: 1rem; block-size: 1rem; }
+
+/* Shared utility navigation and preference controls */
+.topbar {align-items:center; margin-bottom:24px}
+.header-controls {grid-template-columns:auto auto; align-items:center; z-index:5}
+.utility-nav,.year-views {display:flex; align-items:center; gap:4px}
+.utility-nav a,.year-views button,.holiday-shortcut {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; padding:0 15px; border:0; border-radius:12px; font:inherit;
+  font-weight:600; color:var(--muted); background:transparent; text-decoration:none;
+  cursor:pointer; transition:background-color var(--motion-control),color var(--motion-control)
+}
+.utility-nav svg {width:19px;height:19px}
+.utility-nav a:hover,.year-views button:hover {background:var(--surface-soft);color:var(--text)}
+.utility-nav a[aria-current],.holiday-shortcut {background:var(--primary-soft);color:var(--primary-strong)}
+.input-card {position:relative;padding:20px 24px}
+.input-card .reset-button {position:absolute;right:76px;top:18px}
+.input-card:not(:has(.solar-picker,.julian-help)) .reset-button {right:20px}
+.input-card:has(.reset-button:not([hidden])) .birthday-heading h1 {margin-right:46px}
+.reset-button[hidden] {display:none}
+.birthday-heading {min-height:44px;margin-bottom:12px}
+.birthday-heading h1 {font-size:1.32rem}
+.field input[aria-invalid=true] {border-color:var(--danger)}
+.info-section {margin:36px auto 0;padding:0}
+.info-section::before {display:none}
+.info-copy h2,:root[lang="en"] .info-copy h2 {font-size:clamp(1.45rem,3vw,2rem)}
+.info-copy p {font-size:1rem;margin-top:10px}
+.info-cards {margin-top:26px;gap:0}
+.info-card {background:none;box-shadow:none;border:0;border-radius:0;padding:12px 24px}
+.info-card + .info-card {border-left:1px solid var(--border)}
+.info-card h3 {font-size:1.05rem;margin-top:12px}
+.info-card p {font-size:.95rem}
+.overview {scroll-margin-top:16px}
+.overview .section-heading-with-action {display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.next-date h2,.coincidence h2 {font-size:1rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.overview time,.coincidence time {display:block;font-size:clamp(1.65rem,3.5vw,2.3rem);font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.overview small,.coincidence small {display:block;font-size:1rem;color:var(--muted);margin-top:6px}
+.overview .download-button {width:auto;height:auto;min-height:46px;display:inline-flex;gap:8px;padding:10px 16px;background:var(--action);color:white}
+.overview .download-button:hover {background:var(--action-hover)}
+.overview .converted {border-top:1px solid var(--border);padding-top:16px;margin:18px 0 0;gap:8px 24px}
+.overview .converted span {background:transparent;border:0;padding:0}
+.coincidence {display:grid;grid-template-columns:2fr 3fr;gap:24px;align-items:center;padding:22px 24px;margin-top:18px;
+  border:1px solid color-mix(in srgb,#d89521 32%,var(--border));border-radius:var(--card-radius);
+  background:color-mix(in srgb,#e8a728 7%,var(--surface))}
+.coincidence time {font-size:1.55rem}
+.coincidence p {color:var(--muted);margin:4px 0 10px;font-size:.94rem}
+.coincidence .year-chips {display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.coincidence .year-chip {background:color-mix(in srgb,#efae27 20%,var(--surface));color:var(--text);border:none;padding:5px 12px;min-height:0;font-size:1rem}
+.year-views {width:fit-content;margin:14px 0;background:var(--surface-soft);padding:3px;border-radius:12px}
+.year-views button {font-size:.95rem;border-radius:9px}
+.year-views [aria-pressed=true] {background:var(--surface);color:var(--primary-strong);box-shadow:0 1px 4px #0002}
+.table-section td {font-variant-numeric:tabular-nums}
+.holiday-shortcut {margin:0 0 14px}
+.next-holiday,.holiday-table .next-holiday :is(td,th) {background:var(--primary-soft)}
+#preset {font:inherit;color:var(--text);background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;min-height:44px;width:100%;padding:0 10px;margin-top:12px}
+.import-help {margin:12px 0;font-size:.94rem;text-align:left}
+.import-help summary {color:var(--primary-strong);cursor:pointer}
+.download-dialog {max-height:90dvh;overflow:auto}
+@media(max-width:1040px){
+  .utility-nav {order:3;width:100%;justify-content:center}
+}
+@media(max-width:620px){
+  .page {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  .topbar {gap:6px;margin-bottom:16px}
+  .header-controls {gap:6px}
+  .header-controls [data-lang-select] {max-width:28vw}
+  .utility-nav {position:fixed;inset:auto 0 0;z-index:4;border-top:1px solid var(--border);background:var(--surface);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+  .utility-nav a {flex:1;flex-direction:column;gap:3px;min-height:52px;padding:2px;font-size:.78rem}
+  .utility-nav a[aria-current] {background:transparent}
+  .input-card,.overview,.table-section,.coincidence {padding:16px}
+  .input-card .reset-button {top:15px;right:65px}
+  .birthday-heading h1 {font-size:1.15rem}
+  .field input {font-size:16px}
+  .info-card + .info-card {border:0;border-top:1px solid var(--border)}
+  .info-card {padding:16px 6px}
+  .info-card .info-icon {float:left;margin-right:12px}
+  .info-card h3 {margin:0 0 6px}
+  .info-card p {margin-left:48px}
+  .overview .download-button,.year-views {width:100%}
+  .overview .download-button {justify-content:center}
+  .coincidence {grid-template-columns:1fr;gap:16px}
+  .year-views button {flex:1;padding:4px;font-size:.85rem;overflow-wrap:anywhere}
+  .table-section {margin-top:16px}
+  .table-section td:nth-child(3) {font-weight:650}
+}
+@media(max-width:620px) {
+  .header-controls .mobile-setting-select {padding-inline:8px 28px;max-width:none}
+  .header-controls {grid-template-columns:repeat(2,minmax(0,1fr));width:min(54vw,240px)}
+  .header-controls .control-stack {min-width:0}
+  .header-controls .birthday-term-control {justify-self:end}
+  .topbar {align-items:flex-start}
+}
+@media(max-width:420px) {
+  .topbar {display:grid;grid-template-columns:auto 1fr;align-items:center}
+  .topbar .brand-icon {display:none}
+  .header-controls {width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .header-controls:has(.birthday-term-control) {align-self:start}
+  .topbar:has(.birthday-term-control) .brand {align-self:start}
+}
+@media(max-width:345px) {
+  .topbar {display:flex}
+  .header-controls {width:100%}
+  .topbar .brand-icon {display:block}
+}

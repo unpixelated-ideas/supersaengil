@@ -1,9 +1,10 @@
+import { label, today } from "./utility.js";
 import { locales, usesNumericCalendar } from "./locales.js";
 import { jejuHolidayCopy } from "./translations-jje.js";
 import { calculateHolidays, HOLIDAY_MIN_YEAR, HOLIDAY_MAX_YEAR } from './holidays.js';
 import { calculationText } from './holiday-data.js';
 import { escapeHtml as escape } from './metadata.js';
-import { formatLunar, formatYear } from './format.js';
+import { formatIsoDate, formatSolar, formatLunar, formatYear } from './format.js';
 import { MIN_YEAR } from './calendar.js';
 
 export const HOLIDAY_PICKER_MAX_YEAR = 2127;
@@ -81,7 +82,7 @@ export function holidayPageTemplate(lang, year, homeHref, backLabel) {
   const yearInfo = koreanYearInfo(year);
   const hasTranslatedName = lang !== 'ko';
   const dateFormatter = new Intl.DateTimeFormat(locales[lang].intl, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-  const date = (value) => dateFormatter.format(new Date(Date.UTC(value.year, value.month - 1, value.day)));
+  const date = (value) => lang === "ga" ? formatSolar(value, lang, false) : dateFormatter.format(new Date(Date.UTC(value.year, value.month - 1, value.day)));
   const solar = (row) => row.solar ? `${date(row.solar)}${row.end ? ` – ${date(row.end)}` : ''}` : c.unavailable;
   const lunar = (row) => !row.lunar ? c.unavailable : row.end ? c.month : ['ga', 'jje'].includes(lang) ? formatLunar({ ...row.lunar, year: undefined }, lang, false) : `${row.lunar.isLeapMonth ? c.leap : ''}${lang === 'ko' ? `${row.lunar.month}월 ${row.lunar.day}일` : `${row.lunar.month}/${row.lunar.day}`}`;
   const status = (row) => `<span class="holiday-status ${row.publicHoliday ? 'is-public' : ''}"><span aria-hidden="true">${row.publicHoliday ? '✓' : ''}</span><span class="visually-hidden">${row.publicHoliday ? c.yes : c.no}</span></span>`;
@@ -90,6 +91,9 @@ export function holidayPageTemplate(lang, year, homeHref, backLabel) {
     return `${escape(primary)}${secondary.length ? `<span class="holiday-secondary-name">${escape(secondary.join(' / '))}</span>` : ''}`;
   };
   const rows = calculateHolidays(year);
+  const current = new Date().getFullYear() === year;
+  const next = current && rows.filter(row => row.solar && formatIsoDate(row.end || row.solar) >= today())
+    .sort((a,b) => formatIsoDate(a.solar).localeCompare(formatIsoDate(b.solar)))[0];
   const cells = (row) => [...(hasTranslatedName ? [name(row[lang])] : []), `<span lang="ko">${name(row.ko)}</span>`, escape(solar(row)), escape(calculationText(row, lang)), escape(lunar(row)), escape(row.description[lang]), status(row)];
   return `<main class="holidays-main">
     <article class="legal-card holidays-card" aria-labelledby="holidaysTitle">
@@ -122,14 +126,15 @@ export function holidayPageTemplate(lang, year, homeHref, backLabel) {
         <p>${c.intro}</p>
       </header>
       ${year < HOLIDAY_MIN_YEAR || year > HOLIDAY_MAX_YEAR ? `<p class="holiday-range holiday-unavailable">${c.range}</p>` : ''}
+      ${next ? `<button class="holiday-shortcut" data-jump>${label(lang,"jump")} · ${escape(solar(next))} ↓</button>` : current ? "" : `<button class="holiday-shortcut" data-current-year>${label(lang,"current")}</button>`}
       <div class="holiday-table-scroll" role="region" aria-label="${c.title}" tabindex="0">
         <table class="holiday-table"><caption class="visually-hidden">${c.title} · ${year}</caption>
           <thead><tr>${c.columns.map((heading) => `<th scope="col">${heading}</th>`).join('')}</tr></thead>
-          <tbody>${rows.map((row) => `<tr data-holiday="${row.id}">${cells(row).map((value, index) => index === 0 ? `<th scope="row">${value}</th>` : `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody>
+          <tbody>${rows.map((row) => `<tr class="${row===next ? "next-holiday" : ""}" data-holiday="${row.id}">${cells(row).map((value, index) => index === 0 ? `<th scope="row">${value}</th>` : `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
       </div>
       <div class="holiday-mobile"><p class="holiday-hint">${c.hint}</p>
-        ${rows.map((row) => `<details class="holiday-item" data-holiday="${row.id}">
+        ${rows.map((row) => `<details class="holiday-item${row===next ? " next-holiday" : ""}" data-holiday="${row.id}">
           <summary><span class="holiday-summary"><strong>${name(row[lang])}</strong><span class="holiday-date">${escape(solar(row))}</span></span><span class="holiday-chevron" aria-hidden="true">⌄</span></summary>
           <dl>${cells(row).map((value, index) => index === 0 || index === (hasTranslatedName ? 2 : 1) ? '' : `<div><dt>${c.columns[index]}</dt><dd>${value}</dd></div>`).join('')}</dl>
         </details>`).join('')}

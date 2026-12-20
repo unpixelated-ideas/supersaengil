@@ -14,6 +14,15 @@ export const jeju = {
   light: "ᄇᆞᆰ게",
   dark: "어둡게",
   solarTab: "양력 생일",
+  enterJulian: "율리우스력 날짜로 넣기",
+  julianHeading: "율리우스력 날짜 넣기",
+  gregorianEquivalent: "그레고리력으로 바꾼 날짜",
+  enterGregorian: "그레고리력 날짜로 넣기",
+  julianHelpLabel: "율리우스력 안내",
+  julianHelp: "율리우스력은 그레고리력이 들어오기 전에 여러 나라에서 쓰던 달력이우다. 오래된 가족 기록엔 율리우스력 날짜를 썼을 수도 이수다.",
+  julianMissing: "해, 월, 일을 넣어 줍서.",
+  julianInvalid: "율리우스력에 엇는 날짜우다.",
+  julianRange: "율리우스력으론 1582년 10월 5일부떠 1923년 2월 15일ᄁᆞ지 넣을 수 이수다.",
   chooseSolarDate: "달력에서 양력 생일 고르기",
   lunarTab: "음력 생일",
   birthYear: "난 해",
@@ -156,7 +165,7 @@ export const jeju = {
   updatesLink: "고친 기록",
   feedbackLink: "의견 보내기",
   updatesTitle: "고친 기록",
-  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 10일",
+  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 12일",
   updatesIntro: "슈퍼생일에 더ᄒᆞ거나 고친 일을 모았수다.",
   historyTitle: "음력 이야기",
   historyDescription: "한국에서 음력이 어떻게 이어져 왔고 날짜를 어떻게 세는지 알아봅서.",
@@ -234,6 +243,11 @@ export const jeju = {
 };
 
 const updateNotes = {
+  "v0.9.9": [
+    "생일을 ᄎᆞᆽ을 때 율리우스력으로 1582년 10월 5일부터 1923년 2월 15일까지 날짜를 넣을 수 있게 ᄒᆞ엿수다.",
+    "브라우저에서 앱의 언어를 바꾸지 못ᄒᆞ던 걸 고쳤수다.",
+    "원ᄒᆞ는 화면으로 더 쉽게 갈 수 있게 화면 구성을 다듬었수다."
+  ],
   "v0.9.8": ["아일랜드어와 제주어로도 쓸 수 있게 ᄒᆞ엿수다."],
   "v0.9.7": ["그레고리력이 처음 시행된 1582년 10월 15일을 셈ᄒᆞᆯ 수 있는 첫 양력 날로 정ᄒᆞ엿수다."],
   "v0.9.6": ["슈퍼생일 쓰는 법을 바로 알아볼 수 있게 화면을 두루 고쳤수다.", "편ᄒᆞ게 ᄎᆞᆽ을 수 있게 검색을 다듬었수다."],

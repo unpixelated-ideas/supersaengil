@@ -1,9 +1,11 @@
+import { label, upcoming, occurrence } from "./utility.js";
 import "./styles.css";
 import { captureMotion, finishMotion, prefersReducedMotion } from "./motion.js";
 import { holidayPageTemplate, HOLIDAY_PICKER_MAX_YEAR } from "./holiday-page.js";
 import { parseRoute, routePath } from "./routes.js";
 import { syncMetadata } from "./metadata.js";
 import { calculateMatches, calculateReverseMatches, getDisplayRows, isGregorianDate, lunarToSolar, isSupportedBirthdaySolar, BIRTHDAY_MIN_SOLAR, BIRTHDAY_MAX_SOLAR, BIRTHDAY_MIN_YEAR, MAX_YEAR, MIN_YEAR, REVERSE_MAX_YEAR } from "./calendar.js";
+import { isInJulianInputRange, julianToGregorian } from "./julian.js";
 import { formatIsoDate, formatLunar, formatSolar, formatYear } from "./format.js";
 import { createBirthdayIcs, createReverseIcs, downloadTextFile } from "./ics.js";
 import { discoverableLanguages, locales, selectableLanguages } from "./locales.js";
@@ -40,9 +42,11 @@ const state = {
   lang: parseRoute(location.pathname).lang,
   theme: localStorage.getItem(storageKeys.theme) || "system",
   mode: localStorage.getItem(storageKeys.mode) || "solar",
+  julian: false,
   birthdayTerm: localStorage.getItem(storageKeys.birthdayTerm) || "birthday",
   searchMode: "normal",
   reverseMode: "solar",
+  reverseJulian: false,
   reverseUnlocked: false,
   fields: { year: "", month: "", day: "", isLeapMonth: "false" },
   reverseFields: { ...todayFields(), isLeapMonth: "false" },
@@ -61,14 +65,16 @@ const state = {
   downloadMaxYear: "",
   downloadHonorificBirthday: false,
   downloadCreating: false,
-  downloadReady: false,
   downloadCreatingCount: 0,
   copyMessage: "",
   expanded: false,
   holidayYear: new Date().getFullYear()
 };
 
-let downloadTimer = null;
+const ui = key => localizeBirthdayTerm(label(state.lang, key));
+let yearView = "upcoming";
+let birthdayQuery = location.search;
+let preparedCalendar;
 let themeTransitionTimer = null;
 let languageTransition = null;
 
@@ -77,7 +83,37 @@ const media = window.matchMedia("(prefers-color-scheme: dark)");
 media.addEventListener("change", () => {
   if (state.theme === "system") applyTheme();
 });
-window.addEventListener("popstate", () => render());
+window.addEventListener("popstate", () => {
+  if (state.downloadModalOpen) closeDownloadModal();
+  state.passwordModalOpen = false;
+  if (!currentLegalPage() && location.search !== birthdayQuery) {
+    state.fields = {year:"",month:"",day:"",isLeapMonth:"false"};
+    state.error = "";
+    birthdayQuery = location.search;
+    state.result = null;
+    state.julian = false;
+    restoreFromUrl();
+  }
+  render();
+});
+app.addEventListener("click", event => {
+  const link = event.target.closest(".utility-nav a, .back-link, .site-footer a");
+  if (!link || event.defaultPrevented || link.target || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  const form = app.querySelector("#birthdayForm");
+  if (form) syncFieldsFromForm(form);
+  if (!currentLegalPage()) birthdayQuery = location.search;
+  const target = link.pathname + (parseRoute(link.pathname).isHome ? birthdayQuery : "");
+  if (target !== location.pathname + location.search) history.pushState(null, "", target);
+  render();
+  app.querySelector("main")?.setAttribute("tabindex", "-1");
+  app.querySelector("main")?.focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+window.addEventListener("pointerdown", (event) => {
+  const picker = app.querySelector(".language-picker[open]");
+  if (picker && !picker.contains(event.target)) picker.open = false;
+});
 
 localStorage.removeItem(storageKeys.reverseUnlocked);
 restoreFromUrl();
@@ -143,7 +179,7 @@ function render() {
   app.innerHTML = `
     <div class="app-background" aria-hidden="true"></div>
     <div class="page">
-      <header class="topbar">
+      <header class="topbar" ${state.downloadModalOpen || state.passwordModalOpen ? "inert" : ""}>
         <div class="brand">
           <span class="brand-icon" aria-label="${t("iconLogo")}">${brandIcon()}</span>
           <span>
@@ -151,10 +187,11 @@ function render() {
             <small>${headerAppSubtitle}</small>
           </span>
         </div>
+        <nav class="utility-nav" aria-label="${appName()}">
+          ${[["","conversion","calendar"],["holidays","holidays","calendarStar"],["history","historyTitle","book"]].map(([page,key,glyph]) =>
+            `<a href="${pageHref(page)}" ${legalPage === page ? 'aria-current="page"' : ""}>${icon(glyph)}${page === "history" ? t(key) : ui(key)}</a>`).join("")}
+        </nav>
         <div class="header-controls">
-          <button type="button" class="reset-button" data-reset-search aria-label="${escapeAttr(t("reset"))}" title="${escapeAttr(t("reset"))}">
-            ${icon("reset")}<span>${t("reset")}</span>
-          </button>
           <div class="control-stack">
             <details class="language-picker">
               <summary>
@@ -193,6 +230,14 @@ function render() {
     </div>
   `;
   bindEvents();
+  const dialog = app.querySelector("dialog");
+  if (dialog) {
+    app.querySelector("main").inert = true;
+    app.querySelector(".site-footer").inert = true;
+    dialog.onkeydown = event => {
+      if (event.key === "Escape") dialog.querySelector(".dialog-close")?.click();
+    };
+  }
   const selectedTab = app.querySelector('.tab[aria-selected="true"]');
   if (previousTab && selectedTab && selectedTab.id !== previousTab) {
     selectedTab.closest(".tabs").classList.add("tabs-changing");
@@ -206,11 +251,14 @@ function homePageTemplate(isReverse) {
       <section class="birthday-entry" aria-labelledby="birthdayFormTitle">
         ${birthdayTabsTemplate(isReverse)}
         <div class="input-card" id="birthdayEntryPanel" role="tabpanel" aria-labelledby="birthday-tab-${isReverse ? state.reverseMode : state.mode}">
+          <button type="button" class="reset-button" data-reset-search aria-label="${escapeAttr(t("reset"))}" title="${escapeAttr(t("reset"))}">
+            ${icon("reset")}<span>${t("reset")}</span>
+          </button>
           ${isReverse ? reverseFormTemplate() : normalFormTemplate()}
         </div>
       </section>
 
-      ${infoSectionTemplate()}
+      ${!state.result && !state.reverseResult ? infoSectionTemplate() : ""}
 
       <div class="live-region" role="status" aria-live="polite">${state.result || state.reverseResult ? t("completed") : state.error ? t(state.error) : ""}</div>
       ${isReverse && state.reverseResult ? reverseResultsTemplate() : ""}
@@ -233,8 +281,8 @@ function birthdayTabsTemplate(isReverse) {
 function normalFormTemplate() {
   return `
     <div class="birthday-heading">
-      <h1 id="birthdayFormTitle">${state.mode === "solar" ? t("solarTab") : t("lunarTab")}</h1>
-      ${state.mode === "solar" ? `
+      <h1 id="birthdayFormTitle" tabindex="-1">${state.julian ? t("julianHeading") : ui("prompt")}</h1>
+      ${state.julian ? julianHelpTemplate() : state.mode === "solar" ? `
         <div class="solar-picker">
           <button type="button" class="calendar-picker-button" aria-label="${t("chooseSolarDate")}" title="${t("chooseSolarDate")}" aria-controls="solarDatePicker">
             ${icon("calendar")}
@@ -244,11 +292,11 @@ function normalFormTemplate() {
       ` : ""}
     </div>
     <form id="birthdayForm" novalidate>
-      <div class="field-grid ${state.mode === "lunar" ? "field-grid-lunar" : "field-grid-solar"}">
+      <div class="field-grid ${state.mode === "lunar" ? "field-grid-lunar" : "field-grid-solar"}${state.julian ? " field-grid-julian" : ""}">
         ${numberField("year", t("birthYear"), BIRTHDAY_MIN_YEAR, MAX_YEAR, t("yearPlaceholder"), state.fields.year)}
         ${numberField("month", state.mode === "solar" ? t("birthMonth") : t("lunarMonth"), 1, 12, t("monthPlaceholder"), state.fields.month)}
         ${numberField("day", state.mode === "solar" ? t("birthDay") : t("lunarDay"), 1, state.mode === "solar" ? 31 : 30, t("dayPlaceholder"), state.fields.day)}
-        ${state.mode === "lunar" ? monthTypeControl() : ""}
+        ${state.mode === "lunar" ? monthTypeControl() : julianControlsTemplate()}
         <button class="primary-button" type="submit">
           ${icon("search")}<span>${t("check")}</span>
         </button>
@@ -259,18 +307,50 @@ function normalFormTemplate() {
   `;
 }
 
+function julianHelpTemplate() {
+  return `
+    <details class="julian-help">
+      <summary aria-label="${escapeAttr(t("julianHelpLabel"))}" aria-describedby="julianHelpText">
+        <span aria-hidden="true">ⓘ</span>
+      </summary>
+      <p id="julianHelpText">${t("julianHelp")}</p>
+    </details>
+  `;
+}
+
+function julianControlsTemplate(julian = state.julian) {
+  return `
+    <div class="julian-controls" hidden>
+      ${julian ? `
+        <div role="status" aria-atomic="true">
+          <div class="julian-equivalent" hidden>
+            <span>${t("gregorianEquivalent")}</span>
+            <time></time>
+          </div>
+        </div>
+      ` : ""}
+      <button type="button" class="julian-switch">${t(julian ? "enterGregorian" : "enterJulian")}</button>
+    </div>
+  `;
+}
+
 function reverseFormTemplate() {
   return `
     <div class="reverse-heading">
-      <h1 id="birthdayFormTitle">${t("reverseTitle")}</h1>
+      ${state.reverseJulian ? `
+        <div class="birthday-heading">
+          <h1 id="birthdayFormTitle" tabindex="-1">${t("julianHeading")}</h1>
+          ${julianHelpTemplate()}
+        </div>
+      ` : `<h1 id="birthdayFormTitle" tabindex="-1">${t("reverseTitle")}</h1>`}
       <p>${state.reverseMode === "solar" ? t("reverseSolarDescription") : t("reverseLunarDescription")}</p>
     </div>
-    <form id="birthdayForm" novalidate>
-      <div class="field-grid ${state.reverseMode === "lunar" ? "reverse-field-grid reverse-field-grid-lunar" : "reverse-field-grid"}">
-        ${numberField("year", t("targetYear"), 1900, REVERSE_MAX_YEAR, String(new Date().getFullYear()), state.reverseFields.year)}
+    <form id="birthdayForm" data-reverse novalidate>
+      <div class="field-grid ${state.reverseMode === "lunar" ? "reverse-field-grid reverse-field-grid-lunar" : "reverse-field-grid field-grid-solar"}${state.reverseJulian ? " field-grid-julian" : ""}">
+        ${numberField("year", t("targetYear"), state.reverseJulian ? BIRTHDAY_MIN_YEAR : 1900, REVERSE_MAX_YEAR, String(new Date().getFullYear()), state.reverseFields.year)}
         ${numberField("month", state.reverseMode === "solar" ? t("targetMonth") : t("lunarMonth"), 1, 12, t("monthPlaceholder"), state.reverseFields.month)}
         ${numberField("day", state.reverseMode === "solar" ? t("targetDay") : t("lunarDay"), 1, state.reverseMode === "solar" ? 31 : 30, t("dayPlaceholder"), state.reverseFields.day)}
-        ${state.reverseMode === "lunar" ? monthTypeControl("reverseIsLeapMonth", state.reverseFields.isLeapMonth) : ""}
+        ${state.reverseMode === "lunar" ? monthTypeControl("reverseIsLeapMonth", state.reverseFields.isLeapMonth) : julianControlsTemplate(state.reverseJulian)}
         <button class="primary-button" type="submit">
           ${icon("search")}<span>${t("check")}</span>
         </button>
@@ -495,6 +575,10 @@ function downloadModalTemplate() {
               </label>
             </fieldset>
           ` : ""}
+          ${state.downloadKind === "normal" ? `<select id="preset" aria-label="${ui("custom")}">
+            ${Object.keys(calendarRanges()).map(key => `<option value="${key}" ${state.preset===key ? "selected" : ""}>${ui(key)}</option>`).join("")}
+            <option value="custom" ${state.preset==="custom" ? "selected" : ""}>${ui("custom")}</option>
+          </select>` : ""}
           <div class="download-range">
             <div class="download-range-copy">
               <div>
@@ -541,8 +625,8 @@ function downloadModalTemplate() {
 }
 
 function downloadCreatingTemplate() {
-  const title = state.downloadReady ? t("downloadReadyTitle") : t("downloadCreatingTitle");
-  const body = state.downloadReady ? t("downloadReadyBody") : t("downloadCreatingBody");
+  const title = t("downloadReadyTitle");
+  const body = t("downloadReadyBody");
   const countText = t("downloadWarningCount").replace(
     "{count}",
     String(state.downloadCreatingCount)
@@ -554,14 +638,15 @@ function downloadCreatingTemplate() {
         <button type="button" class="dialog-close" data-close-download aria-label="${escapeAttr(t("close"))}">
           ${icon("x")}
         </button>
-        ${state.downloadReady ? `<div class="download-ready-icon" aria-hidden="true">${icon("check")}</div>` : `<div class="download-spinner" aria-hidden="true"></div>`}
+        <div class="download-ready-icon" aria-hidden="true">${icon("check")}</div>
         <h2 id="downloadCreatingTitle">${title}</h2>
         <p class="dialog-help">${body}</p>
         <div class="download-warning">
           <p>${countText}</p>
           <p>${t("downloadWarningManual")}</p>
         </div>
-        <button type="button" class="primary-button download-ready-button" data-confirm-download ${state.downloadReady ? "" : "disabled"}>
+        <details class="import-help"><summary>${ui("import")}</summary><p>${ui("hints")}</p></details>
+        <button type="button" class="primary-button download-ready-button" data-confirm-download>
           ${t("downloadCalendar")}
         </button>
       </dialog>
@@ -681,8 +766,6 @@ function legalParagraphTemplate(page, paragraph) {
 function siteFooterTemplate() {
   return `
     <footer class="site-footer">
-      <a href="${historyHref()}">${t("historyLink")}</a>
-      <a href="${pageHref("holidays")}">${t("holidaysTitle")}</a>
       <a href="${privacyHref()}">${t("privacyLink")}</a>
       <a href="${termsHref()}">${t("termsLink")}</a>
       <a href="${updatesHref()}">${t("updatesLink")}</a>
@@ -692,45 +775,43 @@ function siteFooterTemplate() {
 }
 
 function resultsTemplate() {
-  const { result } = state;
-  const sourceNote = result.lunarBirthday.isLeapMonth ? t("recurrenceNoteLeap") : t("recurrenceNoteRegular");
+  const result = state.result;
+  const future = upcoming(result.rows);
+  const next = future[0]?.recurrentSolar;
+  const match = future.find(row => row.isMatch)?.recurrentSolar;
+  const start = new Date().getFullYear();
+  const rows = yearView === "all" ? result.rows : yearView === "matches"
+    ? result.rows.filter(row => row.isMatch) : result.rows.filter(row => (row.recurrentSolar?.year ?? row.year) >= start).slice(0,5);
   return `
-    <section id="searchResults" class="summary-card" aria-labelledby="matchingTitle" tabindex="-1">
-      <div class="section-heading section-heading-with-action">
-        <div class="heading-copy">
-          <span class="mini-icon">${icon("calendar")}</span>
-          <div>
-            <h2 id="matchingTitle">${t("matchingYears")}</h2>
-            <p>${t("showThrough")}</p>
-          </div>
+    <section id="searchResults" class="summary-card overview" aria-labelledby="nextTitle" tabindex="-1">
+      <div class="section-heading-with-action">
+        <div class="next-date">
+          <h2 id="nextTitle">${ui("next")}</h2>
+          ${next ? occurrence(next, state.lang) : ui("none")}
         </div>
         ${downloadButtonTemplate("normal")}
       </div>
       <div class="converted">
         <strong>${t("converted")}</strong>
-        <span>${formatSolar(result.solarBirthday, state.lang)}</span>
-        <span>${formatLunar(result.lunarBirthday, state.lang)}</span>
+        <span>${formatSolar(result.solarBirthday,state.lang)}</span>
+        <span>${formatLunar(result.lunarBirthday,state.lang)}</span>
       </div>
-      <p class="result-copy">${t("matchingDescription")}</p>
-      <p class="recurrence">${sourceNote}</p>
-      ${result.matches.length ? `
-        <div class="year-chips">
-          ${result.matches.map((year) => `<span class="year-chip">${formatYear(year, state.lang)}</span>`).join("")}
-        </div>` : `
-        <div class="empty-state">
-          <strong>${t("noMatchesTitle")}</strong>
-          <span>${t("noMatchesBody")}</span>
-        </div>`}
+      ${result.lunarBirthday.isLeapMonth ? `<p class="recurrence">${t("recurrenceNoteLeap")}</p>` : ""}
+    </section>
+    <section class="coincidence" aria-labelledby="matchingTitle">
+      <div><h2 id="matchingTitle">${ui("coincidence")}</h2>
+      ${match ? occurrence(match,state.lang) : ui("none")}</div>
+      <div><strong>${t("matchingYears")}</strong>
+      <p>${t("matchingDescription")}</p>
+      ${result.matches.length ? `<div class="year-chips">${result.matches.map(y => `<span class="year-chip">${formatYear(y,state.lang)}</span>`).join("")}</div>` : t("noMatchesTitle")}</div>
     </section>
     <section class="table-section" aria-labelledby="allYearsTitle">
-      <div class="section-heading">
-        <span class="mini-icon">${icon("celebration")}</span>
-        <div>
-          <h2 id="allYearsTitle">${t("allYears")}</h2>
-          <p>${t("addThrough")}</p>
-        </div>
+      <h2 id="allYearsTitle">${t("gregorianLunarBirthday")}</h2>
+      <div class="year-views" role="group" aria-labelledby="allYearsTitle">
+        ${[["upcoming",ui("upcoming")],["matches",t("matchingYears")],["all",t("allYears")]].map(([id,name]) =>
+          `<button type="button" data-view="${id}" aria-pressed="${yearView===id}">${name}</button>`).join("")}
       </div>
-      ${tableTemplate(result.rows)}
+      ${rows.length ? tableTemplate(rows) : `<p>${yearView==="matches" ? t("noMatchesBody") : ui("none")}</p>`}
       <p class="footer-note">${t("footerNote")}</p>
     </section>
   `;
@@ -779,8 +860,8 @@ function reverseResultsTemplate() {
 
 function downloadButtonTemplate(kind) {
   return `
-    <button type="button" class="download-button" data-download-ics="${kind}" aria-label="${escapeAttr(t("downloadCalendar"))}" title="${escapeAttr(t("downloadCalendar"))}">
-      ${icon("calendarPlus")}
+    <button type="button" class="download-button" data-download-ics="${kind}" aria-label="${kind==="normal" ? ui("add") : escapeAttr(t("downloadCalendar"))}" title="${escapeAttr(t("downloadCalendar"))}">
+      ${icon("calendarPlus")}${kind==="normal" ? ui("add") : ""}
     </button>
   `;
 }
@@ -804,8 +885,6 @@ function reverseSummaryYearsTemplate(matches) {
 }
 
 function tableTemplate(rows) {
-  const display = getDisplayRows(rows, state.expanded);
-  const allRows = display.hasControl ? [...display.before, "control", ...display.middle, ...display.after] : display.before;
   return `
     <div class="table-wrap">
       <table>
@@ -819,23 +898,10 @@ function tableTemplate(rows) {
           </tr>
         </thead>
         <tbody>
-          ${allRows.map((row) => row === "control" ? expandRow(display.omitted) : tableRow(row)).join("")}
+          ${rows.map(tableRow).join("")}
         </tbody>
       </table>
     </div>
-  `;
-}
-
-function expandRow(omitted) {
-  return `
-    <tr class="expand-row">
-      <td colspan="5">
-        <button type="button" id="expandButton" class="expand-button" aria-expanded="${state.expanded}">
-          ${state.expanded ? t("collapse") : t("expand")}
-          <small>${state.expanded ? t("hide") : `${t("showAll")} · ${omitted}`}</small>
-        </button>
-      </td>
-    </tr>
   `;
 }
 
@@ -907,6 +973,24 @@ function statusCell(row) {
 }
 
 function bindEvents() {
+  app.querySelectorAll("[data-view]").forEach(button => button.onclick = () => {
+    yearView = button.dataset.view;
+    render();
+    app.querySelector('[data-view][aria-pressed="true"]').focus({preventScroll:true});
+  });
+  app.querySelector("[data-current-year]")?.addEventListener("click", () => {
+    state.holidayYear = new Date().getFullYear();
+    render();
+    app.querySelector("#holidayYear").focus();
+  });
+  app.querySelector("[data-jump]")?.addEventListener("click", () => {
+    const row = [...app.querySelectorAll(".next-holiday")].find(el => el.getClientRects().length);
+    if (!row) return;
+    if (row.tagName === "DETAILS") row.open = true;
+    row.tabIndex = -1;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:"center",behavior:prefersReducedMotion() ? "instant" : "smooth"});
+  });
   app.querySelector('#holidayYear')?.addEventListener('change', (event) => {
     const year = Number(event.target.value);
     if (!Number.isInteger(year) || year < MIN_YEAR || year > HOLIDAY_PICKER_MAX_YEAR) return;
@@ -948,7 +1032,10 @@ function bindEvents() {
     });
   }
   languagePicker?.addEventListener("focusout", (event) => {
-    if (!languagePicker.contains(event.relatedTarget)) languagePicker.open = false;
+    // Safari can blur the summary without moving focus to the clicked button.
+    if (event.relatedTarget && !languagePicker.contains(event.relatedTarget)) {
+      languagePicker.open = false;
+    }
   });
   languagePicker?.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && languagePicker.open) {
@@ -1008,6 +1095,9 @@ function bindEvents() {
 
   document.querySelectorAll("[data-mode]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (state.mode === button.dataset.mode) return;
+      history.replaceState(null,"",location.pathname);
+      state.julian = false;
       state.mode = button.dataset.mode;
       localStorage.setItem(storageKeys.mode, state.mode);
       state.error = "";
@@ -1018,6 +1108,7 @@ function bindEvents() {
 
   document.querySelectorAll("[data-reverse-mode]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (state.reverseMode !== button.dataset.reverseMode) state.reverseJulian = false;
       state.reverseMode = button.dataset.reverseMode;
       state.error = "";
       state.reverseResult = null;
@@ -1081,6 +1172,15 @@ function bindEvents() {
     });
   }
 
+  const preset = document.querySelector("#preset");
+  if (preset) preset.onchange = () => {
+    state.preset = preset.value;
+    if (preset.value === "custom") return;
+    setDownloadYears(...calendarRanges()[preset.value]);
+    document.querySelector("#downloadStartYear").value = state.downloadStartYear;
+    document.querySelector("#downloadEndYear").value = state.downloadEndYear;
+    updateDownloadRangeDisplay();
+  };
   bindDownloadRangeInput("[data-download-start-year]");
   bindDownloadRangeInput("[data-download-end-year]");
 
@@ -1093,7 +1193,7 @@ function bindEvents() {
   }
 
   document.querySelector("[data-confirm-download]")?.addEventListener("click", () => {
-    if (state.downloadReady) downloadCalendar();
+    downloadCalendar();
   });
 
   const solarDatePicker = document.querySelector("#solarDatePicker");
@@ -1123,7 +1223,61 @@ function bindEvents() {
 
   const formElement = document.querySelector("#birthdayForm");
   if (formElement) {
-    const refreshChecks = () => updateDateFieldChecks(formElement);
+    const julianControls = formElement.querySelector(".julian-controls");
+    const reverse = formElement.hasAttribute("data-reverse");
+    julianControls?.querySelector(".julian-switch").addEventListener("click", () => {
+      syncFieldsFromForm(formElement);
+      const mode = reverse ? "reverseJulian" : "julian";
+      state[mode] = !state[mode];
+      const { year, month, day } = reverse ? state.reverseFields : state.fields;
+      const validate = reverse ? validateReverseInput : validateInput;
+      state.error = state[mode] ? "" : validate(Number(year || new Date().getFullYear()), Number(month), Number(day), false);
+      if (reverse) {
+        state.reverseResult = null;
+        state.copyMessage = "";
+      } else {
+        state.result = null;
+        const url = new URL(location.href);
+        for (const key of ["calendar", "year", "month", "day", "leap"]) url.searchParams.delete(key);
+        history.replaceState(null, "", url);
+      }
+      render();
+      app.querySelector("#birthdayFormTitle").focus({ preventScroll: true });
+    });
+    const julianHelp = app.querySelector(".julian-help");
+    julianHelp?.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && julianHelp.open) {
+        julianHelp.open = false;
+        julianHelp.querySelector("summary").focus();
+      }
+    });
+    const refreshChecks = (event) => {
+      if (event) {
+        syncFieldsFromForm(formElement);
+        formElement.querySelectorAll("[aria-invalid]").forEach(input => {
+          input.removeAttribute("aria-invalid");
+          input.removeAttribute("aria-describedby");
+        });
+        state.error = "";
+        formElement.querySelector("#formError").textContent = "";
+      }
+      if (event && !reverse && state.result) {
+        state.result = null;
+        app.querySelectorAll(".overview,.coincidence,.table-section").forEach(el => el.remove());
+        app.querySelector(".live-region").textContent = "";
+        history.replaceState(null,"",location.pathname);
+      }
+      const filled = ["year","month","day"].some(id => formElement.elements[id]?.value);
+      app.querySelector("[data-reset-search]").hidden = !filled;
+      updateDateFieldChecks(formElement);
+      if (!julianControls) return;
+      const julian = reverse ? state.reverseJulian : state.julian;
+      if (event && julian) {
+        state.error = "";
+        syncFieldsFromForm(formElement);
+      }
+      updateJulianControls(formElement, julianControls, julian, reverse);
+    };
     refreshChecks();
     formElement.addEventListener("input", refreshChecks);
     formElement.addEventListener("change", refreshChecks);
@@ -1164,6 +1318,47 @@ function bindEvents() {
   });
 }
 
+function numericalDate({ year, month, day }) {
+  const number = (value) => /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+  return { year: number(year), month: number(month), day: number(day) };
+}
+
+function resolveJulianInput({ year, month, day }, reverse = false) {
+  if ([year, month, day].some((value) => !value.trim())) return { error: "julianMissing" };
+  const fields = { year, month, day };
+  const date = numericalDate(fields);
+  if (!Object.values(date).every(Number.isInteger)
+    || date.month < 1 || date.month > 12 || date.day < 1 || date.day > 31) {
+    return { error: "julianInvalid" };
+  }
+  if (!isInJulianInputRange(date)) return { error: "julianRange" };
+  const solar = julianToGregorian(date);
+  if (!solar) return { error: "julianInvalid" };
+  if (!isSupportedBirthdaySolar(solar)) return { solar, error: "unsupportedYear" };
+  if (reverse && (solar.year < 1900 || solar.year > REVERSE_MAX_YEAR)) {
+    return { solar, error: "reverseUnsupportedYear" };
+  }
+  return { solar };
+}
+
+function updateJulianControls(form, controls, julian, reverse) {
+  const fields = Object.fromEntries(new FormData(form));
+  controls.hidden = !julian && !isInJulianInputRange(numericalDate(fields));
+  if (!julian) return;
+  const { solar, error } = resolveJulianInput(fields, reverse);
+  const equivalent = controls.querySelector(".julian-equivalent");
+  equivalent.hidden = !solar;
+  const date = equivalent.querySelector("time");
+  const iso = formatIsoDate(solar);
+  if (date.getAttribute("datetime") !== iso) {
+    date.setAttribute("datetime", iso);
+    date.textContent = formatSolar(solar, state.lang, false);
+  }
+  const message = error ? t(error) : state.error && solar ? t(state.error) : "";
+  const formError = form.querySelector("#formError");
+  if (formError.textContent !== message) formError.textContent = message;
+}
+
 function updateDateFieldChecks(form) {
   const { year, month, day, isLeapMonth, reverseIsLeapMonth } = form.elements;
   const value = (field) => field.value.trim();
@@ -1171,10 +1366,14 @@ function updateDateFieldChecks(form) {
     && Number(value(field)) >= Number(field.dataset.min)
     && Number(value(field)) <= Number(field.dataset.max);
 
-  const validYear = inRange(year);
+  const julian = Boolean(form.querySelector(".field-grid-julian"));
+  const validYear = inRange(year) && (!julian || Number(value(year)) <= 1923);
   const validMonth = inRange(month);
   let validDay = inRange(day);
-  if (validDay && validMonth && (validYear || !value(year))) {
+  if (julian) {
+    validDay = validDay && validMonth && validYear
+      && Boolean(julianToGregorian({ year: Number(value(year)), month: Number(value(month)), day: Number(value(day)) }));
+  } else if (validDay && validMonth && (validYear || !value(year))) {
     const date = [Number(value(year) || new Date().getFullYear()), Number(value(month)), Number(value(day))];
     const leapMonth = isLeapMonth ?? reverseIsLeapMonth;
     const [dateYear, dateMonth, dateDay] = date;
@@ -1219,15 +1418,22 @@ function submit() {
   const month = Number(state.fields.month);
   const day = Number(state.fields.day);
   const isLeapMonth = state.fields.isLeapMonth === "true";
-  const validation = validateInput(year, month, day, isLeapMonth);
+  const julian = state.julian ? resolveJulianInput(state.fields) : null;
+  const validation = julian ? julian.error : validateInput(year, month, day, isLeapMonth);
   if (validation) {
     state.error = validation;
     state.result = null;
     render();
+    const field = document.getElementById(validation === "unsupportedYear" || (state.julian && !state.fields.year) ? "year" :
+      month < 1 || month > 12 ? "month" : "day");
+    field.setAttribute("aria-invalid","true");
+    field.setAttribute("aria-describedby","formError");
+    field.focus();
     return;
   }
   try {
-    state.result = calculateMatches({ mode: state.mode, year, month, day, isLeapMonth });
+    yearView = "upcoming";
+    state.result = calculateMatches({ mode: state.mode, ...(julian?.solar ?? { year, month, day }), isLeapMonth });
     state.fields.year ||= String(year);
     state.error = "";
     state.expanded = false;
@@ -1245,7 +1451,8 @@ function submitReverse() {
   const month = Number(state.reverseFields.month);
   const day = Number(state.reverseFields.day);
   const isLeapMonth = state.reverseFields.isLeapMonth === "true";
-  const validation = validateReverseInput(year, month, day, isLeapMonth);
+  const julian = state.reverseJulian ? resolveJulianInput(state.reverseFields, true) : null;
+  const validation = julian ? julian.error : validateReverseInput(year, month, day, isLeapMonth);
   if (validation) {
     state.error = validation;
     state.reverseResult = null;
@@ -1253,7 +1460,7 @@ function submitReverse() {
     return;
   }
   try {
-    state.reverseResult = calculateReverseMatches({ mode: state.reverseMode, year, month, day, isLeapMonth });
+    state.reverseResult = calculateReverseMatches({ mode: state.reverseMode, ...(julian?.solar ?? { year, month, day }), isLeapMonth });
     state.reverseFields.year ||= String(year);
     state.error = "";
     state.copyMessage = "";
@@ -1339,10 +1546,7 @@ function unlockReverseSearch(value) {
 }
 
 function resetInternalSearch() {
-  if (downloadTimer) {
-    window.clearTimeout(downloadTimer);
-    downloadTimer = null;
-  }
+  preparedCalendar = null;
   state.reverseUnlocked = false;
   state.passwordModalOpen = false;
   state.password = "";
@@ -1350,7 +1554,9 @@ function resetInternalSearch() {
   state.passwordAction = "unlock";
   state.searchMode = "normal";
   state.reverseMode = "solar";
+  state.reverseJulian = false;
   state.mode = "solar";
+  state.julian = false;
   state.fields = { year: "", month: "", day: "", isLeapMonth: "false" };
   state.reverseFields = { ...todayFields(), isLeapMonth: "false" };
   state.result = null;
@@ -1364,7 +1570,6 @@ function resetInternalSearch() {
   state.downloadMaxYear = "";
   state.downloadHonorificBirthday = false;
   state.downloadCreating = false;
-  state.downloadReady = false;
   state.downloadCreatingCount = 0;
   state.copyMessage = "";
   state.expanded = false;
@@ -1374,13 +1579,12 @@ function resetInternalSearch() {
 }
 
 function resetSearch() {
-  if (downloadTimer) {
-    window.clearTimeout(downloadTimer);
-    downloadTimer = null;
-  }
+  preparedCalendar = null;
   state.mode = "solar";
+  state.julian = false;
   state.searchMode = "normal";
   state.reverseMode = "solar";
+  state.reverseJulian = false;
   state.fields = { year: "", month: "", day: "", isLeapMonth: "false" };
   state.reverseFields = { ...todayFields(), isLeapMonth: "false" };
   state.result = null;
@@ -1398,7 +1602,6 @@ function resetSearch() {
   state.downloadMaxYear = "";
   state.downloadHonorificBirthday = false;
   state.downloadCreating = false;
-  state.downloadReady = false;
   state.downloadCreatingCount = 0;
   state.copyMessage = "";
   state.expanded = false;
@@ -1416,6 +1619,7 @@ function switchLanguage(lang, focusPicker = false) {
   if (form) syncFieldsFromForm(form);
   const path = routePath({ ...route, lang });
   const update = () => {
+    if (!currentLegalPage()) birthdayQuery = location.search;
     if (path !== location.pathname) history.pushState(null, "", path + location.search + location.hash);
     localStorage.setItem(storageKeys.lang, lang);
     render();
@@ -1493,7 +1697,6 @@ function pageHref(page = "") {
 function privacyHref() { return pageHref("privacy"); }
 function termsHref() { return pageHref("terms"); }
 function updatesHref() { return pageHref("updates"); }
-function historyHref() { return pageHref("history"); }
 
 function feedbackHref() {
   return ["ko", "jje"].includes(state.lang) ? "https://forms.gle/xzdA9z1RYmiFkb1L9" : "https://forms.gle/a3MwRuEbXrjJtroo8";
@@ -1529,12 +1732,29 @@ async function copyReverseResults() {
   render();
 }
 
+function calendarRanges() {
+  const dates = upcoming(state.result.rows).map(row => row.recurrentSolar.year);
+  if (!dates.length) return {};
+  const first = dates[0];
+  const ranges = {one:[first,first]};
+  for (const [key, size] of [["five",5],["ten",10]]) {
+    if (first + size - 1 <= MAX_YEAR) ranges[key] = [first, Math.min(first + size - 1, dates.at(-1))];
+  }
+  ranges.future = [first,dates.at(-1)];
+  return ranges;
+}
+
 function openDownloadModal(kind) {
   state.downloadKind = kind === "reverse" ? "reverse" : "normal";
   const bounds = getDownloadBounds();
   state.downloadName = "";
   state.downloadStartYear = String(bounds.startYear);
   state.downloadEndYear = String(bounds.maxYear);
+  state.preset = "custom";
+  if (kind === "normal" && calendarRanges().future) {
+    state.preset = "future";
+    setDownloadYears(...calendarRanges().future);
+  }
   state.downloadMaxYear = String(bounds.maxYear);
   state.downloadHonorificBirthday = isHonorificBirthday();
   state.downloadModalOpen = true;
@@ -1543,10 +1763,7 @@ function openDownloadModal(kind) {
 }
 
 function closeDownloadModal() {
-  if (downloadTimer) {
-    window.clearTimeout(downloadTimer);
-    downloadTimer = null;
-  }
+  preparedCalendar = null;
   state.downloadModalOpen = false;
   state.downloadKind = "normal";
   state.downloadName = "";
@@ -1555,30 +1772,17 @@ function closeDownloadModal() {
   state.downloadMaxYear = "";
   state.downloadHonorificBirthday = false;
   state.downloadCreating = false;
-  state.downloadReady = false;
   state.downloadCreatingCount = 0;
 }
 
 function startCalendarDownload() {
   const startYear = Number(state.downloadStartYear) || getDownloadBounds().startYear;
   const endYear = Number(state.downloadEndYear) || getDownloadBounds().maxYear;
-  state.downloadCreating = true;
-  state.downloadReady = false;
-  state.downloadCreatingCount = getDownloadEventCount(state.downloadKind, startYear, endYear);
-  render();
-  downloadTimer = window.setTimeout(() => {
-    downloadTimer = null;
-    state.downloadReady = true;
-    render();
-  }, 1500);
-}
-
-function downloadCalendar() {
   const result = state.downloadKind === "reverse" ? state.reverseResult : state.result;
   if (!result) return;
-  const startYear = Number(state.downloadStartYear) || getDownloadBounds().startYear;
-  const endYear = Number(state.downloadEndYear) || getDownloadBounds().maxYear;
-  const calendar = state.downloadKind === "reverse"
+  state.downloadCreatingCount = getDownloadEventCount(state.downloadKind, startYear, endYear);
+  if (!state.downloadCreatingCount) return;
+  preparedCalendar = state.downloadKind === "reverse"
     ? createReverseIcs({ result, lang: state.lang, name: state.downloadName, startYear, endYear })
     : createBirthdayIcs({
         result,
@@ -1588,15 +1792,29 @@ function downloadCalendar() {
         startYear,
         endYear
       });
+  state.downloadCreating = true;
+  render();
+  app.querySelector("[data-confirm-download]").focus();
+}
+
+function downloadCalendar() {
+  const calendar = preparedCalendar;
+  if (!calendar) return;
   closeDownloadModal();
   downloadTextFile(calendar.content, calendar.filename);
   render();
+  const trigger = app.querySelector("[data-download-ics]");
+  trigger?.focus({preventScroll:true});
+  trigger?.closest(".section-heading-with-action")?.insertAdjacentHTML("afterend",
+    `<details class="import-help"><summary>${ui("import")}</summary><p>${ui("hints")}</p></details>`);
 }
 
 function bindDownloadRangeInput(selector) {
   const input = document.querySelector(selector);
   if (!input) return;
   input.addEventListener("input", () => {
+    const preset = document.querySelector("#preset");
+    if (preset) preset.value = state.preset = "custom";
     const startInput = document.querySelector("[data-download-start-year]");
     const endInput = document.querySelector("[data-download-end-year]");
     setDownloadYears(startInput?.value || state.downloadStartYear, endInput?.value || state.downloadEndYear);
@@ -1623,6 +1841,7 @@ function updateDownloadRangeDisplay() {
   const startYear = Number(state.downloadStartYear);
   const endYear = Number(state.downloadEndYear);
   const count = getDownloadEventCount(state.downloadKind, startYear, endYear);
+  document.querySelector("#downloadForm [type=submit]").disabled = count === 0;
   document.querySelector("[data-download-start-text]")?.replaceChildren(formatYear(startYear, state.lang));
   document.querySelector("[data-download-end-text]")?.replaceChildren(formatYear(endYear, state.lang));
   document.querySelector("[data-download-count-text]")?.replaceChildren(t("downloadCountValue").replace("{count}", String(count)));
@@ -1678,7 +1897,7 @@ function reverseCopyText(result) {
 }
 
 function updateUrl(year, month, day, isLeapMonth) {
-  const params = new URLSearchParams({ calendar: state.mode, year: String(year), month: String(month), day: String(day) });
+  const params = new URLSearchParams({ calendar: state.julian ? "julian" : state.mode, year: String(year), month: String(month), day: String(day) });
   if (state.mode === "lunar") params.set("leap", String(isLeapMonth));
   history.replaceState(null, "", `${location.pathname}?${params.toString()}`);
 }
@@ -1687,17 +1906,21 @@ function restoreFromUrl() {
   const params = new URLSearchParams(location.search);
   const calendar = params.get("calendar");
   if (calendar === "solar" || calendar === "lunar") state.mode = calendar;
+  if (calendar === "julian") {
+    state.mode = "solar";
+    state.julian = true;
+  }
   const year = params.get("year");
   const month = params.get("month");
   const day = params.get("day");
   if (year && month && day) {
     state.fields = { year, month, day, isLeapMonth: params.get("leap") === "true" ? "true" : "false" };
+    const julian = state.julian ? resolveJulianInput({ year, month, day }) : null;
+    if (julian?.error) return;
     try {
       state.result = calculateMatches({
         mode: state.mode,
-        year: Number(year),
-        month: Number(month),
-        day: Number(day),
+        ...(julian?.solar ?? { year: Number(year), month: Number(month), day: Number(day) }),
         isLeapMonth: state.fields.isLeapMonth === "true"
       });
     } catch {
@@ -1749,6 +1972,7 @@ function icon(name) {
     cake: '<path d="M7 21h10"/><path d="M6 17h12v4H6z"/><path d="M8 13h8a3 3 0 0 1 3 3v1H5v-1a3 3 0 0 1 3-3z"/><path d="M12 3v5"/><path d="M10.5 6.5L12 8l1.5-1.5"/>',
     clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/><path d="M4 4l2.2 2.2M20 4l-2.2 2.2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    book: '<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/>',
     moon: '<path d="M19.7 14.9A7.6 7.6 0 0 1 9.1 4.3a8 8 0 1 0 10.6 10.6z"/>',
     monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v6h6"/>',

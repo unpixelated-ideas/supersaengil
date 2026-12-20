@@ -17,6 +17,7 @@ const enMonths = [
   "December"
 ];
 
+const irishMonths = ["Eanáir","Feabhra","Márta","Aibreán","Bealtaine","Meitheamh","Iúil","Lúnasa","Meán Fómhair","Deireadh Fómhair","Samhain","Nollaig"];
 const irishSolarDate = new Intl.DateTimeFormat("ga-IE", { dateStyle: "long", timeZone: "UTC" });
 
 export function formatSolar(date, lang, includePrefix = true) {
@@ -26,7 +27,9 @@ export function formatSolar(date, lang, includePrefix = true) {
     return includePrefix ? `${lang === "jje" ? jejuDateLabels.solar : "양력"} ${value}` : value;
   }
   if (lang === "ga") {
-    const value = irishSolarDate.format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+    const value = !irishSolarDate.resolvedOptions().locale.startsWith("ga")
+      ? `${date.day} ${irishMonths[date.month-1]} ${date.year}`
+      : irishSolarDate.format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
     return includePrefix ? `Dáta gréine: ${value}` : value;
   }
   const value = `${enMonths[date.month - 1]} ${date.day}, ${date.year}`;

@@ -16,6 +16,15 @@ export const translations = {
     light: "라이트",
     dark: "다크",
     solarTab: "양력 생일",
+    enterJulian: "율리우스력 날짜로 입력",
+    julianHeading: "율리우스력 날짜 입력",
+    gregorianEquivalent: "그레고리력 환산 날짜",
+    enterGregorian: "그레고리력 날짜로 입력",
+    julianHelpLabel: "율리우스력 안내",
+    julianHelp: "율리우스력은 그레고리력이 도입되기 전에 여러 나라에서 사용되던 달력입니다. 오래된 가족 기록에는 율리우스력 날짜가 사용되었을 수 있습니다.",
+    julianMissing: "해, 월, 일을 입력해 주세요.",
+    julianInvalid: "존재하지 않는 율리우스력 날짜입니다.",
+    julianRange: "율리우스력으로는 1582년 10월 5일부터 1923년 2월 15일까지 입력할 수 있습니다.",
     chooseSolarDate: "달력에서 양력 생일 선택",
     lunarTab: "음력 생일",
     birthYear: "태어난 해",
@@ -174,7 +183,7 @@ export const translations = {
     updatesLink: "업데이트 로그",
     feedbackLink: "피드백",
     updatesTitle: "업데이트 로그",
-    updatesUpdated: "최종 업데이트: 2026년 12월 10일",
+    updatesUpdated: "최종 업데이트: 2026년 12월 12일",
     updatesIntro: "슈퍼생일의 주요 변경 사항과 개선 내역입니다.",
     historyTitle: "역사",
     historyDescription: "한국의 전통 음력의 역사와 음력의 원리를 알아보세요.",
@@ -219,6 +228,16 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v0.9.9",
+        date: "2026년 12월 12일",
+        dateIso: "2026-12-12",
+        items: [
+          "생일 검색 시 율리우스력으로 1582년 10월 5일부터 1923년 2월 15일까지의 날짜를 입력할 수 있도록 했습니다.",
+          "브라우저에서 앱의 표시 언어를 변경할 수 없던 문제를 수정했습니다.",
+          "앱에서 원하는 화면으로 더 쉽게 이동할 수 있도록 인터페이스를 다듬었습니다."
+        ]
+      },
       {
         version: "v0.9.8",
         date: "2026년 12월 10일",
@@ -462,6 +481,15 @@ export const translations = {
     light: "Light",
     dark: "Dark",
     solarTab: "Solar Birthday",
+    enterJulian: "Enter as a Julian date",
+    julianHeading: "Enter a Julian calendar date",
+    gregorianEquivalent: "Gregorian equivalent",
+    enterGregorian: "Enter as a Gregorian date instead",
+    julianHelpLabel: "About the Julian calendar",
+    julianHelp: "The Julian calendar was used in many countries before the adoption of the Gregorian calendar. Some historical family records may use Julian dates.",
+    julianMissing: "Enter the year, month, and day.",
+    julianInvalid: "Enter a valid Julian calendar date.",
+    julianRange: "Enter a Julian date from October 5, 1582 through February 15, 1923.",
     chooseSolarDate: "Choose solar birthday from calendar",
     lunarTab: "Lunar Birthday",
     birthYear: "Birth year",
@@ -620,7 +648,7 @@ export const translations = {
     updatesLink: "Update Log",
     feedbackLink: "Feedback",
     updatesTitle: "Update Log",
-    updatesUpdated: "Last updated: December 10, 2026",
+    updatesUpdated: "Last updated: December 12, 2026",
     updatesIntro: "A running record of major Super Saengil changes and improvements.",
     historyTitle: "History",
     historyDescription: "Explore the history of Korea’s traditional lunar calendar and how the lunar calendar works.",
@@ -665,6 +693,16 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v0.9.9",
+        date: "December 12, 2026",
+        dateIso: "2026-12-12",
+        items: [
+          "Added support for Julian calendar dates from October 5, 1582 through February 15, 1923 in birthday searches.",
+          "Fixed an issue that prevented users from switching languages in the browser.",
+          "Refined the interface to make Super Saengil easier to navigate."
+        ]
+      },
       {
         version: "v0.9.8",
         date: "December 10, 2026",
