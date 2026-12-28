@@ -183,7 +183,7 @@ export const translations = {
     updatesLink: "업데이트 로그",
     feedbackLink: "피드백",
     updatesTitle: "업데이트 로그",
-    updatesUpdated: "최종 업데이트: 2026년 12월 12일",
+    updatesUpdated: "최종 업데이트: 2026년 12월 21일",
     updatesIntro: "슈퍼생일의 주요 변경 사항과 개선 내역입니다.",
     historyTitle: "역사",
     historyDescription: "한국의 전통 음력의 역사와 음력의 원리를 알아보세요.",
@@ -228,6 +228,14 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v1.0",
+        date: "2026년 12월 21일",
+        dateIso: "2026-12-21",
+        items: [
+          "macOS 27.3, iOS 27.3, visionOS 27.3, iPadOS 27.3의 Safari에서 적응형 다크 모드가 사용자가 선택한 라이트 모드나 다크 모드를 임의로 변경하던 문제를 수정했습니다."
+        ]
+      },
       {
         version: "v0.9.9",
         date: "2026년 12월 12일",
@@ -648,7 +656,7 @@ export const translations = {
     updatesLink: "Update Log",
     feedbackLink: "Feedback",
     updatesTitle: "Update Log",
-    updatesUpdated: "Last updated: December 12, 2026",
+    updatesUpdated: "Last updated: December 21, 2026",
     updatesIntro: "A running record of major Super Saengil changes and improvements.",
     historyTitle: "History",
     historyDescription: "Explore the history of Korea’s traditional lunar calendar and how the lunar calendar works.",
@@ -693,6 +701,14 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v1.0",
+        date: "December 21, 2026",
+        dateIso: "2026-12-21",
+        items: [
+          "Fixed an issue where Adaptive Dark Mode could override your choice of Light Mode or Dark Mode in Safari on macOS 27.3, iOS 27.3, visionOS 27.3, and iPadOS 27.3."
+        ]
+      },
       {
         version: "v0.9.9",
         date: "December 12, 2026",

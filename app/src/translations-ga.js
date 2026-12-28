@@ -175,7 +175,7 @@ export const irish = {
   updatesLink: "Loga Nuashonruithe",
   feedbackLink: "Aiseolas",
   updatesTitle: "Loga Nuashonruithe",
-  updatesUpdated: "Nuashonraithe an 12 Nollaig 2026",
+  updatesUpdated: "Nuashonraithe an 21 Nollaig 2026",
   updatesIntro: "Cuntas ar na príomhathruithe agus feabhsuithe ar Super Saengil.",
   historyTitle: "Stair",
   historyDescription: "Faigh amach faoi stair fhéilire gealaí traidisiúnta na Cóiré agus faoin gcaoi a n-oibríonn sé.",
@@ -303,6 +303,9 @@ export const irish = {
 };
 
 const updateNotes = {
+  "v1.0": [
+    "Réitíodh fadhb in Safari ar macOS 27.3, iOS 27.3, visionOS 27.3 agus iPadOS 27.3 a d’fhág go bhféadfadh Adaptive Dark Mode an mód geal nó dorcha a roghnaigh tú a athrú."
+  ],
   "v0.9.9": [
     "Is féidir anois dátaí ón bhféilire Iúilianach ón 5 Deireadh Fómhair 1582 go dtí an 15 Feabhra 1923 a úsáid agus breithlaethanta á gcuardach.",
     "Réitíodh fadhb a chuir cosc ar úsáideoirí teanga na haipe a athrú sa bhrabhsálaí.",

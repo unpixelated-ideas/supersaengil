@@ -165,7 +165,7 @@ export const jeju = {
   updatesLink: "고친 기록",
   feedbackLink: "의견 보내기",
   updatesTitle: "고친 기록",
-  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 12일",
+  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 21일",
   updatesIntro: "슈퍼생일에 더ᄒᆞ거나 고친 일을 모았수다.",
   historyTitle: "음력 이야기",
   historyDescription: "한국에서 음력이 어떻게 이어져 왔고 날짜를 어떻게 세는지 알아봅서.",
@@ -243,6 +243,9 @@ export const jeju = {
 };
 
 const updateNotes = {
+  "v1.0": [
+    "macOS 27.3, iOS 27.3, visionOS 27.3, iPadOS 27.3의 Safari에서 화면을 ᄇᆞᆰ게나 어둡게 골라도 적응형 다크 모드가 그 설정을 바꿔 버리던 걸 고쳤수다."
+  ],
   "v0.9.9": [
     "생일을 ᄎᆞᆽ을 때 율리우스력으로 1582년 10월 5일부터 1923년 2월 15일까지 날짜를 넣을 수 있게 ᄒᆞ엿수다.",
     "브라우저에서 앱의 언어를 바꾸지 못ᄒᆞ던 걸 고쳤수다.",
