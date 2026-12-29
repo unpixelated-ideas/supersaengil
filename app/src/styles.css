@@ -2140,14 +2140,10 @@ button:enabled:active { opacity: .8; }
 :root[lang="jje"] :is(h1, h2, h3) { letter-spacing: normal; }
 
 .font-notice {
-  position: fixed;
-  /* Keep header controls and the mobile navigation above the notice. */
-  z-index: 3;
-  inset-block-start: max(7rem, env(safe-area-inset-top));
-  inset-inline-end: max(1rem, env(safe-area-inset-right));
-  inline-size: min(24rem, calc(100% - 2rem));
-  max-block-size: calc(100dvh - 8rem);
-  overflow: auto;
+  position: absolute;
+  z-index: 6;
+  inline-size: min(23rem, 100%);
+  word-break: keep-all;
   padding: .75rem 3rem .75rem .875rem;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -2160,7 +2156,11 @@ button:enabled:active { opacity: .8; }
 }
 
 .font-notice p { margin: 0; }
-.font-notice p + p { margin-block-start: .35em; }
+.font-notice p + p {
+  margin-block-start: .55rem;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: .55rem;
+}
 
 .font-notice button {
   position: absolute;
@@ -2180,15 +2180,21 @@ button:enabled:active { opacity: .8; }
 .font-notice button:hover { background: var(--surface-soft); }
 .font-notice button svg { inline-size: 1rem; block-size: 1rem; }
 
-@media (max-width: 620px) {
-  .font-notice {
-    inset-block-start: auto;
-    inset-block-end: calc(76px + env(safe-area-inset-bottom));
-    inset-inline: 0;
-    margin-inline: auto;
-    max-block-size: calc(100dvh - 92px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
-  }
+.font-notice::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: clamp(18px, var(--pointer), calc(100% - 18px));
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+  border: solid var(--border);
+  border-width: 1px 0 0 1px;
+  transform: translateX(-50%) rotate(45deg);
 }
+
+.page:has(.language-picker[open]) .font-notice,
+.font-notice[inert] { visibility: hidden; }
 
 /* Shared utility navigation and preference controls */
 .topbar {align-items:center; margin-bottom:24px}

@@ -373,6 +373,18 @@ describe("Super Saengil interface", () => {
     expect(document.querySelector("h1").textContent).toBe(translations.jje.termsTitle);
   });
 
+  it("lets users clear the notice temporarily without saving a dismissal", async () => {
+    installDom("http://localhost/jje/");
+    await loadApp();
+    document.querySelector("main").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(document.querySelector(".font-notice")).toBeNull();
+    await loadApp();
+    expect(document.querySelector(".font-notice")).not.toBeNull();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.querySelector(".font-notice")).toBeNull();
+    expect(localStorage.getItem("super-saengil-jeju-font-notice-dismissed")).toBeNull();
+  });
+
   it("selects Jeju from a saved preference on the bare homepage", async () => {
     localStorage.setItem("super-saengil-language", "jje");
     await loadApp();

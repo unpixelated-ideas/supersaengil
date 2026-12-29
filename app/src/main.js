@@ -21,6 +21,7 @@ const storageKeys = {
 };
 
 const noticeKey = "super-saengil-jeju-font-notice-dismissed";
+let noticeObserver;
 let fontNoticeDismissed = false;
 try { fontNoticeDismissed = localStorage.getItem(noticeKey) === "true"; } catch {}
 
@@ -110,7 +111,20 @@ app.addEventListener("click", event => {
   app.querySelector("main")?.focus({preventScroll:true});
   window.scrollTo(0,0);
 });
+function hideNoticeForVisit() {
+  const notice = app.querySelector(".font-notice");
+  if (!notice) return;
+  noticeObserver?.disconnect();
+  fontNoticeDismissed = true;
+  notice.remove();
+}
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !app.querySelector("dialog, .language-picker[open]")) {
+    hideNoticeForVisit();
+  }
+});
 window.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest(".font-notice, .header-controls, .modal-backdrop")) hideNoticeForVisit();
   const picker = app.querySelector(".language-picker[open]");
   if (picker && !picker.contains(event.target)) picker.open = false;
 });
@@ -166,7 +180,32 @@ function officialAppSubtitle() {
   return translations.ko.subtitle;
 }
 
+function positionFontNotice() {
+  const notice = app.querySelector(".font-notice");
+  if (!notice) return;
+  const controls = app.querySelector(".header-controls");
+  const language = controls.querySelector(".control-stack");
+  const page = notice.parentElement;
+  const place = () => {
+    const bounds = page.getBoundingClientRect();
+    const picker = language.getBoundingClientRect();
+    const center = picker.left + picker.width / 2 - bounds.left;
+    const width = notice.offsetWidth;
+    const left = Math.max(0, Math.min(center - width / 2, bounds.width - width));
+    notice.style.left = left + "px";
+    notice.style.top = controls.getBoundingClientRect().bottom - bounds.top + 10 + "px";
+    notice.style.setProperty("--pointer", (center - left) + "px");
+  };
+  place();
+  if (typeof ResizeObserver === "undefined") return;
+  noticeObserver = new ResizeObserver(place);
+  for (const node of [page, controls, language, app.querySelector(".topbar"), notice]) {
+    noticeObserver.observe(node);
+  }
+}
+
 function render() {
+  noticeObserver?.disconnect();
   const previousMotion = captureMotion(app);
   const previousTab = app.querySelector('.tab[aria-selected="true"]')?.id;
   state.lang = parseRoute(location.pathname).lang;
@@ -230,6 +269,7 @@ function render() {
     </div>
   `;
   bindEvents();
+  positionFontNotice();
   const dialog = app.querySelector("dialog");
   if (dialog) {
     app.querySelector("main").inert = true;
@@ -1014,9 +1054,8 @@ function bindEvents() {
   const languagePicker = app.querySelector(".language-picker");
   const dismissNotice = app.querySelector("[data-dismiss-font-notice]");
   dismissNotice?.addEventListener("click", () => {
-    fontNoticeDismissed = true;
+    hideNoticeForVisit();
     try { localStorage.setItem(noticeKey, "true"); } catch {}
-    dismissNotice.closest(".font-notice").remove();
     const selector = window.matchMedia("(max-width: 620px)").matches
       ? app.querySelector("[data-lang-select]")
       : languagePicker.querySelector("summary");
