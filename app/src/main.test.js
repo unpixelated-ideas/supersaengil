@@ -340,7 +340,7 @@ describe("Super Saengil interface", () => {
     expect(document.body.textContent).toContain("Appearance · 화면");
   });
 
-  it("selects Jeju, dismisses the notice for the session, and restores it in a new session", async () => {
+  it("selects Jeju, dismisses the floating notice across visits, and shows it to new visitors", async () => {
     await loadApp();
     document.querySelector('[data-lang="jje"]').click();
     expect(location.pathname).toBe("/jje/");
@@ -348,11 +348,22 @@ describe("Super Saengil interface", () => {
     expect(localStorage.getItem("super-saengil-language")).toBe("jje");
     expect(document.querySelector("[data-lang-select]").value).toBe("jje");
     expect([...document.querySelectorAll(".font-notice p")].map((line) => line.lang)).toEqual(["ko", "jje"]);
+    expect(document.querySelector(".topbar .font-notice")).toBeNull();
+    expect(document.querySelector(".page > .font-notice")).not.toBeNull();
+    document.querySelector('[data-appearance="dark"]').click();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.querySelector(".font-notice")).not.toBeNull();
     document.querySelector("[data-dismiss-font-notice]").click();
     expect(document.activeElement).toBe(document.querySelector(".language-picker summary"));
     expect(document.querySelector(".font-notice")).toBeNull();
     document.querySelector('[data-lang="en"]').click();
     document.querySelector('[data-lang="jje"]').click();
+    expect(document.querySelector(".font-notice")).toBeNull();
+
+    // A new page/module and session retain the local dismissal preference.
+    sessionStorage.clear();
+    history.replaceState(null, "", "/jje/terms/");
+    await loadApp();
     expect(document.querySelector(".font-notice")).toBeNull();
 
     installDom("http://localhost/jje/terms/");

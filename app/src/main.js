@@ -22,7 +22,7 @@ const storageKeys = {
 
 const noticeKey = "super-saengil-jeju-font-notice-dismissed";
 let fontNoticeDismissed = false;
-try { fontNoticeDismissed = sessionStorage.getItem(noticeKey) === "true"; } catch {}
+try { fontNoticeDismissed = localStorage.getItem(noticeKey) === "true"; } catch {}
 
 // The bare home URL is the entry point; explicit language/page links stay stable.
 const entryRoute = parseRoute(location.pathname);
@@ -220,11 +220,11 @@ function render() {
             </select>
           </div>
           ${birthdayTermControl()}
-          ${fontNoticeTemplate()}
         </div>
       </header>
 
       ${legalPage ? legalPageTemplate(legalPage) : homePageTemplate(isReverse)}
+      ${fontNoticeTemplate()}
       ${state.passwordModalOpen ? passwordModalTemplate() : ""}
       ${state.downloadModalOpen ? downloadModalTemplate() : ""}
     </div>
@@ -392,7 +392,7 @@ function languageOptions() {
 function fontNoticeTemplate() {
   if (state.lang !== "jje" || fontNoticeDismissed) return "";
   return `
-    <aside class="font-notice" aria-label="${escapeAttr(t("fontNoticeLabel"))}">
+    <aside class="font-notice" aria-label="${escapeAttr(t("fontNoticeLabel"))}" ${state.downloadModalOpen || state.passwordModalOpen ? "inert" : ""}>
       <p lang="ko"><strong>한국어</strong> 일부 기기나 브라우저에서는 아래아 같은 제주어 옛한글 글자가 제대로 표시되지 않을 수 있습니다.</p>
       <p lang="jje"><strong>제주어</strong> 기기나 브라우저에 따라 제주어 아래아 ᄀᆞᇀ은 옛한글이 제대로 안 보일 수 이수다.</p>
       <button type="button" data-dismiss-font-notice aria-label="${escapeAttr(t("close"))}">${icon("x")}</button>
@@ -1015,7 +1015,7 @@ function bindEvents() {
   const dismissNotice = app.querySelector("[data-dismiss-font-notice]");
   dismissNotice?.addEventListener("click", () => {
     fontNoticeDismissed = true;
-    try { sessionStorage.setItem(noticeKey, "true"); } catch {}
+    try { localStorage.setItem(noticeKey, "true"); } catch {}
     dismissNotice.closest(".font-notice").remove();
     const selector = window.matchMedia("(max-width: 620px)").matches
       ? app.querySelector("[data-lang-select]")
