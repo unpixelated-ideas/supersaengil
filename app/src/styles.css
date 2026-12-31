@@ -2131,7 +2131,7 @@ button:enabled:active { opacity: .8; }
 @keyframes language-picker-in { from { opacity: 0; transform: translateY(-6px); } }
 
 :root[lang="jje"] body,
-.font-notice [lang="jje"],
+:is(.font-notice, .feedback-notice) [lang="jje"],
 .historical-hangul {
   font-family: "Locale jje", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Malgun Gothic", sans-serif;
@@ -2144,6 +2144,8 @@ button:enabled:active { opacity: .8; }
   z-index: 6;
   inline-size: min(23rem, 100%);
   word-break: keep-all;
+}
+:is(.font-notice, .feedback-notice) {
   padding: .75rem 3rem .75rem .875rem;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -2155,14 +2157,15 @@ button:enabled:active { opacity: .8; }
   overflow-wrap: anywhere;
 }
 
-.font-notice p { margin: 0; }
+:is(.font-notice, .feedback-notice) p { margin: 0; }
 .font-notice p + p {
   margin-block-start: .55rem;
   border-block-start: 1px solid var(--border);
   padding-block-start: .55rem;
 }
+.feedback-notice p + p { margin-block-start: .35em; }
 
-.font-notice button {
+:is(.font-notice, .feedback-notice) button {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -2178,7 +2181,7 @@ button:enabled:active { opacity: .8; }
 }
 
 .font-notice button:hover { background: var(--surface-soft); }
-.font-notice button svg { inline-size: 1rem; block-size: 1rem; }
+:is(.font-notice, .feedback-notice) button svg { inline-size: 1rem; block-size: 1rem; }
 
 .font-notice::before {
   content: "";
@@ -2297,4 +2300,20 @@ button:enabled:active { opacity: .8; }
   .topbar {display:flex}
   .header-controls {width:100%}
   .topbar .brand-icon {display:block}
+}
+
+dialog.feedback-notice {
+  max-inline-size: 26rem;
+  position: fixed;
+  margin: auto;
+  inline-size: calc(100% - 2rem);
+  padding-block: 1rem;
+  padding-inline-start: 1rem;
+}
+.feedback-notice::backdrop { background: rgb(0 0 0 / 35%); }
+.feedback-notice a {
+  display: inline-block;
+  margin-block-start: .8rem;
+  color: var(--primary-strong);
+  font-weight: 700;
 }

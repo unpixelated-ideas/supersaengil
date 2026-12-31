@@ -183,7 +183,7 @@ export const translations = {
     updatesLink: "업데이트 로그",
     feedbackLink: "피드백",
     updatesTitle: "업데이트 로그",
-    updatesUpdated: "최종 업데이트: 2026년 12월 21일",
+    updatesUpdated: "최종 업데이트: 2026년 12월 30일",
     updatesIntro: "슈퍼생일의 주요 변경 사항과 개선 내역입니다.",
     historyTitle: "역사",
     historyDescription: "한국의 전통 음력의 역사와 음력의 원리를 알아보세요.",
@@ -228,6 +228,16 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v1.0.1",
+        date: "2026년 12월 30일",
+        dateIso: "2026-12-30",
+        items: [
+          "새해 福 많이 받으세요!",
+          "아일랜드어 피드백 설문지를 추가했습니다.",
+          "제주어 모드에서 피드백 링크를 누르면 Google 설문지의 글꼴로는 제주어가 제대로 표시되지 않을 수 있어 한국어 설문지로 연결된다는 안내가 나타납니다."
+        ]
+      },
       {
         version: "v1.0",
         date: "2026년 12월 21일",
@@ -656,7 +666,7 @@ export const translations = {
     updatesLink: "Update Log",
     feedbackLink: "Feedback",
     updatesTitle: "Update Log",
-    updatesUpdated: "Last updated: December 21, 2026",
+    updatesUpdated: "Last updated: December 30, 2026",
     updatesIntro: "A running record of major Super Saengil changes and improvements.",
     historyTitle: "History",
     historyDescription: "Explore the history of Korea’s traditional lunar calendar and how the lunar calendar works.",
@@ -701,6 +711,16 @@ export const translations = {
       }
     ],
     updatesEntries: [
+      {
+        version: "v1.0.1",
+        date: "December 30, 2026",
+        dateIso: "2026-12-30",
+        items: [
+          "Happy New Year!",
+          "Added a feedback form in Irish.",
+          "Added a notice for Jeju users explaining why the feedback link opens the Korean form. Google Forms fonts may not display Jeju characters correctly."
+        ]
+      },
       {
         version: "v1.0",
         date: "December 21, 2026",

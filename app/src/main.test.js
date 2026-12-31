@@ -436,6 +436,19 @@ describe("Super Saengil interface", () => {
     expect(englishLink.textContent).toBe("Update Log");
   });
 
+  it("explains the Korean feedback form in Jeju and Korean after font notice dismissal", async () => {
+    await loadApp();
+    document.querySelector('[data-lang="jje"]').click();
+    document.querySelector("[data-dismiss-font-notice]").click();
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    const click = new window.MouseEvent("click", { cancelable: true });
+    document.querySelector("[data-feedback]").dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    const notice = document.querySelector(".feedback-notice[open]");
+    expect([...notice.querySelectorAll("p")].map(p => p.lang)).toEqual(["jje", "ko"]);
+    expect(notice.querySelector("a").href).toBe("https://forms.gle/xzdA9z1RYmiFkb1L9");
+  });
+
   it("shows a localized external feedback link in the homepage footer", async () => {
     await loadApp();
     const link = [...document.querySelectorAll(".site-footer a")].find((footerLink) => footerLink.textContent.includes("피드백"));
@@ -451,6 +464,9 @@ describe("Super Saengil interface", () => {
     expect(englishLink).toBeTruthy();
     expect(englishLink.textContent).toBe("Feedback");
     expect(englishLink.getAttribute("href")).toBe("https://forms.gle/a3MwRuEbXrjJtroo8");
+
+    document.querySelector('[data-lang="ga"]').click();
+    expect(document.querySelector(".site-footer [data-feedback]").href).toBe("https://forms.gle/hZVUGkiFMPUTdqHC8");
   });
 
   it("renders the Terms page directly and switches languages there", async () => {

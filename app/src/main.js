@@ -809,7 +809,7 @@ function siteFooterTemplate() {
       <a href="${privacyHref()}">${t("privacyLink")}</a>
       <a href="${termsHref()}">${t("termsLink")}</a>
       <a href="${updatesHref()}">${t("updatesLink")}</a>
-      <a href="${feedbackHref()}" target="_blank" rel="noopener noreferrer">${t("feedbackLink")}</a>
+      <a data-feedback href="${feedbackHref()}" target="_blank" rel="noopener noreferrer">${t("feedbackLink")}</a>
     </footer>
   `;
 }
@@ -1052,6 +1052,9 @@ function bindEvents() {
   });
 
   const languagePicker = app.querySelector(".language-picker");
+  if (state.lang === "jje") {
+    app.querySelector("[data-feedback]")?.addEventListener("click", showFeedbackNotice);
+  }
   const dismissNotice = app.querySelector("[data-dismiss-font-notice]");
   dismissNotice?.addEventListener("click", () => {
     hideNoticeForVisit();
@@ -1737,7 +1740,27 @@ function privacyHref() { return pageHref("privacy"); }
 function termsHref() { return pageHref("terms"); }
 function updatesHref() { return pageHref("updates"); }
 
+function showFeedbackNotice(event) {
+  event.preventDefault();
+  const dialog = document.createElement("dialog");
+  dialog.className = "feedback-notice";
+  dialog.setAttribute("aria-label", t("feedbackLink"));
+  dialog.setAttribute("aria-describedby", "feedbackJeju feedbackKorean");
+  dialog.innerHTML = `
+    <p lang="jje" id="feedbackJeju"><strong>제주어</strong> 구글 설문지에선 제주어를 지원ᄒᆞ지 아니ᄒᆞ난 한국어 설문지로 안내ᄒᆞ쿠다.</p>
+    <p lang="ko" id="feedbackKorean"><strong>한국어</strong> Google 설문지에서 제주어를 지원하지 않아 한국어 설문지로 안내합니다.</p>
+    <a lang="ko" href="${feedbackHref()}" target="_blank" rel="noopener noreferrer">한국어 설문지 열기 ↗</a>
+    <button type="button" aria-label="${escapeAttr(t("close"))}">${icon("x")}</button>
+  `;
+  dialog.querySelector("button").onclick = () => dialog.close();
+  dialog.querySelector("a").onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  app.append(dialog);
+  dialog.showModal();
+}
+
 function feedbackHref() {
+  if (state.lang === "ga") return "https://forms.gle/hZVUGkiFMPUTdqHC8";
   return ["ko", "jje"].includes(state.lang) ? "https://forms.gle/xzdA9z1RYmiFkb1L9" : "https://forms.gle/a3MwRuEbXrjJtroo8";
 }
 

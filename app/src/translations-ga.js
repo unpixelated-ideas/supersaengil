@@ -175,7 +175,7 @@ export const irish = {
   updatesLink: "Loga Nuashonruithe",
   feedbackLink: "Aiseolas",
   updatesTitle: "Loga Nuashonruithe",
-  updatesUpdated: "Nuashonraithe an 21 Nollaig 2026",
+  updatesUpdated: "Nuashonraithe an 30 Nollaig 2026",
   updatesIntro: "Cuntas ar na príomhathruithe agus feabhsuithe ar Super Saengil.",
   historyTitle: "Stair",
   historyDescription: "Faigh amach faoi stair fhéilire gealaí traidisiúnta na Cóiré agus faoin gcaoi a n-oibríonn sé.",
@@ -303,6 +303,11 @@ export const irish = {
 };
 
 const updateNotes = {
+  "v1.0.1": [
+    "Athbhliain faoi mhaise daoibh!",
+    "Cuireadh foirm aiseolais i nGaeilge leis.",
+    "Cuireadh fógra leis d’úsáideoirí Jeju a mhíníonn cén fáth a n-osclaíonn an nasc aiseolais an fhoirm i gCóiréis. Seans nach dtaispeánfaidh clónna Google Forms carachtair Jeju i gceart."
+  ],
   "v1.0": [
     "Réitíodh fadhb in Safari ar macOS 27.3, iOS 27.3, visionOS 27.3 agus iPadOS 27.3 a d’fhág go bhféadfadh Adaptive Dark Mode an mód geal nó dorcha a roghnaigh tú a athrú."
   ],

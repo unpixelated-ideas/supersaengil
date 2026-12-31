@@ -165,7 +165,7 @@ export const jeju = {
   updatesLink: "고친 기록",
   feedbackLink: "의견 보내기",
   updatesTitle: "고친 기록",
-  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 21일",
+  updatesUpdated: "마지막으로 고친 날 · 2026년 12월 30일",
   updatesIntro: "슈퍼생일에 더ᄒᆞ거나 고친 일을 모았수다.",
   historyTitle: "음력 이야기",
   historyDescription: "한국에서 음력이 어떻게 이어져 왔고 날짜를 어떻게 세는지 알아봅서.",
@@ -243,6 +243,11 @@ export const jeju = {
 };
 
 const updateNotes = {
+  "v1.0.1": [
+    "새해 福 하영 받읍서!",
+    "아일랜드어로 의견을 보낼 수 있는 설문지를 더ᄒᆞ엿수다.",
+    "제주어로 의견 보내기를 누르면 구글 설문지 글꼴로는 제주어 글자가 제대로 안 보일 수 이서난 한국어 설문지로 안내ᄒᆞ는 이유를 알려 주게 ᄒᆞ엿수다."
+  ],
   "v1.0": [
     "macOS 27.3, iOS 27.3, visionOS 27.3, iPadOS 27.3의 Safari에서 화면을 ᄇᆞᆰ게나 어둡게 골라도 적응형 다크 모드가 그 설정을 바꿔 버리던 걸 고쳤수다."
   ],
